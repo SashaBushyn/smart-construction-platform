@@ -34,8 +34,23 @@ services:
     networks:
       - scp-net
 
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: scp-api-gateway
+    restart: unless-stopped
+    environment:
+      EUREKA_DEFAULT_ZONE: http://discovery-service:8761/eureka/
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - discovery-service
+    networks:
+      - scp-net
+
   # Сервіси нижче додаються по мірі реалізації відповідних тасок:
-  # api-gateway, auth-db + auth-service,
+  # auth-db + auth-service,
   # project-db + project-service, task-db + task-service,
   # document-db + document-service + minio,
   # notification-db + notification-service + kafka/mailhog (за потреби)

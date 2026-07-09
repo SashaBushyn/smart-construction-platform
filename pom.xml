@@ -25,6 +25,7 @@
     <!-- Модулі додаються по мірі створення відповідних сервісів -->
     <modules>
         <module>discovery-service</module>
+        <module>api-gateway</module>
     </modules>
 
     <dependencyManagement>

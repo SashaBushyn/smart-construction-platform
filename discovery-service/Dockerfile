@@ -1,10 +1,7 @@
-# Build context: корінь репозиторію (потрібен для multi-module Maven build)
+# Build context: корінь репозиторію (потрібен для multi-module Maven reactor)
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
-COPY pom.xml .
-COPY discovery-service/pom.xml discovery-service/pom.xml
-RUN mvn -q -pl discovery-service -am dependency:go-offline
-COPY discovery-service discovery-service
+COPY . .
 RUN mvn -q -pl discovery-service -am package -DskipTests
 
 FROM eclipse-temurin:21-jre
