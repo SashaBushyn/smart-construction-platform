@@ -23,8 +23,19 @@ services:
     networks:
       - scp-net
 
+  discovery-service:
+    build:
+      context: .
+      dockerfile: discovery-service/Dockerfile
+    container_name: scp-discovery-service
+    restart: unless-stopped
+    ports:
+      - "${DISCOVERY_PORT:-8761}:8761"
+    networks:
+      - scp-net
+
   # Сервіси нижче додаються по мірі реалізації відповідних тасок:
-  # discovery-service, api-gateway, auth-db + auth-service,
+  # api-gateway, auth-db + auth-service,
   # project-db + project-service, task-db + task-service,
   # document-db + document-service + minio,
   # notification-db + notification-service + kafka/mailhog (за потреби)

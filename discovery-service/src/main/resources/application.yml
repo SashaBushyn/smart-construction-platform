@@ -1,0 +1,24 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-service
+
+eureka:
+  client:
+    # standalone-режим: реєстр сам себе нікуди не реєструє і нічого не тягне
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://localhost:${server.port}/eureka/
+  server:
+    # для локальної розробки вимикаємо self-preservation, щоб мертві інстанси
+    # одразу зникали з dashboard, а не висіли годинами
+    enable-self-preservation: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
