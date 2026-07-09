@@ -1,0 +1,30 @@
+name: smart-construction-platform
+
+networks:
+  scp-net:
+    driver: bridge
+
+volumes:
+  pgadmin-data:
+
+services:
+  pgadmin:
+    image: dpage/pgadmin4:8.12
+    container_name: scp-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    networks:
+      - scp-net
+
+  # Сервіси нижче додаються по мірі реалізації відповідних тасок:
+  # discovery-service, api-gateway, auth-db + auth-service,
+  # project-db + project-service, task-db + task-service,
+  # document-db + document-service + minio,
+  # notification-db + notification-service + kafka/mailhog (за потреби)
