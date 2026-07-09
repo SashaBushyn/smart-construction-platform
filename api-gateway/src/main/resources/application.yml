@@ -11,6 +11,11 @@ spring:
           # роути додаються явно по мірі готовності сервісів (P1.6, P2.5, ...),
           # а не автоматично по Eureka-реєстру
           enabled: false
+      routes:
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/**
 
 eureka:
   client:
