@@ -17,6 +17,13 @@ spring:
       # схему створює виключно Flyway; Hibernate лише звіряє її з entity-мапінгами при старті
       ddl-auto: validate
 
+jwt:
+  # base64-секрет для HS256; для локальної розробки є дефолт, для docker/прод — перевизначається через JWT_SECRET
+  secret: ${JWT_SECRET}
+  issuer: smart-construction-platform
+  access-token-ttl-seconds: 900
+  refresh-token-ttl-seconds: 604800
+
 eureka:
   client:
     service-url:
