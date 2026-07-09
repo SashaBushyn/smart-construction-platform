@@ -29,6 +29,7 @@
         <module>api-gateway</module>
         <module>auth-common</module>
         <module>auth-service</module>
+        <module>project-service</module>
     </modules>
 
     <dependencyManagement>
