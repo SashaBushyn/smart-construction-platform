@@ -1,4 +1,4 @@
-package com.smartconstruction.auth.security;
+package com.smartconstruction.security;
 
 public enum TokenType {
     ACCESS,

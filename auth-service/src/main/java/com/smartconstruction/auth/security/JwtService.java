@@ -1,10 +1,11 @@
 package com.smartconstruction.auth.security;
 
 import com.smartconstruction.auth.user.User;
+import com.smartconstruction.security.JwtProperties;
+import com.smartconstruction.security.TokenType;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -15,32 +16,23 @@ import java.util.Date;
 public class JwtService {
 
     private final SecretKey signingKey;
-    private final String issuer;
-    private final long accessTokenTtlSeconds;
-    private final long refreshTokenTtlSeconds;
+    private final JwtProperties properties;
 
-    public JwtService(
-            @Value("${jwt.secret}") String secret,
-            @Value("${jwt.issuer}") String issuer,
-            @Value("${jwt.access-token-ttl-seconds}") long accessTokenTtlSeconds,
-            @Value("${jwt.refresh-token-ttl-seconds}") long refreshTokenTtlSeconds
-    ) {
-        this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
-        this.issuer = issuer;
-        this.accessTokenTtlSeconds = accessTokenTtlSeconds;
-        this.refreshTokenTtlSeconds = refreshTokenTtlSeconds;
+    public JwtService(JwtProperties properties) {
+        this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(properties.getSecret()));
+        this.properties = properties;
     }
 
     public String generateAccessToken(User user) {
-        return buildToken(user, TokenType.ACCESS, accessTokenTtlSeconds);
+        return buildToken(user, TokenType.ACCESS, properties.getAccessTokenTtlSeconds());
     }
 
     public String generateRefreshToken(User user) {
-        return buildToken(user, TokenType.REFRESH, refreshTokenTtlSeconds);
+        return buildToken(user, TokenType.REFRESH, properties.getRefreshTokenTtlSeconds());
     }
 
     public long getAccessTokenTtlSeconds() {
-        return accessTokenTtlSeconds;
+        return properties.getAccessTokenTtlSeconds();
     }
 
     private String buildToken(User user, TokenType type, long ttlSeconds) {
@@ -51,7 +43,7 @@ public class JwtService {
                 .claim("fullName", user.getFullName())
                 .claim("role", user.getRole().name())
                 .claim("type", type.name())
-                .issuer(issuer)
+                .issuer(properties.getIssuer())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(ttlSeconds)))
                 .signWith(signingKey)

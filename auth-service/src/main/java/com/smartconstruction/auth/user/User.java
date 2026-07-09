@@ -1,5 +1,6 @@
 package com.smartconstruction.auth.user;
 
+import com.smartconstruction.security.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

@@ -1,4 +1,4 @@
-package com.smartconstruction.auth.user;
+package com.smartconstruction.security;
 
 public enum Role {
     ADMIN,

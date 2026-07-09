@@ -1,6 +1,6 @@
 package com.smartconstruction.auth.auth;
 
-import com.smartconstruction.auth.user.Role;
+import com.smartconstruction.security.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
