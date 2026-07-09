@@ -17,11 +17,19 @@ public class JwtTokenValidator {
     }
 
     public AuthenticatedUser validateAccessToken(String token) {
+        return validateTokenOfType(token, TokenType.ACCESS);
+    }
+
+    public AuthenticatedUser validateRefreshToken(String token) {
+        return validateTokenOfType(token, TokenType.REFRESH);
+    }
+
+    private AuthenticatedUser validateTokenOfType(String token, TokenType expectedType) {
         Claims claims = parseClaims(token);
 
         String type = claims.get("type", String.class);
-        if (!TokenType.ACCESS.name().equals(type)) {
-            throw new InvalidTokenException("Token is not an access token");
+        if (!expectedType.name().equals(type)) {
+            throw new InvalidTokenException("Token is not a " + expectedType.name().toLowerCase() + " token");
         }
 
         return toAuthenticatedUser(claims);
