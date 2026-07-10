@@ -15,13 +15,13 @@ public class ProjectService {
     }
 
     @Transactional
-    public ProjectResponse create(CreateProjectRequest request) {
+    public ProjectResponse create(CreateProjectRequest request, Long createdBy) {
         Project project = new Project(
                 request.name(),
                 request.address(),
                 request.customerName(),
                 request.status(),
-                request.createdBy()
+                createdBy
         );
 
         return ProjectResponse.from(projectRepository.save(project));

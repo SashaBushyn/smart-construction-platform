@@ -1,10 +1,12 @@
 package com.smartconstruction.project.project;
 
+import com.smartconstruction.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,8 +27,11 @@ public class ProjectController {
     }
 
     @PostMapping
-    public ResponseEntity<ProjectResponse> create(@Valid @RequestBody CreateProjectRequest request) {
-        ProjectResponse response = projectService.create(request);
+    public ResponseEntity<ProjectResponse> create(
+            @Valid @RequestBody CreateProjectRequest request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        ProjectResponse response = projectService.create(request, currentUser.userId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
