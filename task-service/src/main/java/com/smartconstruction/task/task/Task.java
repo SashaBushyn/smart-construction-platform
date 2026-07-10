@@ -127,8 +127,16 @@ public class Task {
         return assigneeUserId;
     }
 
+    public void setAssigneeUserId(Long assigneeUserId) {
+        this.assigneeUserId = assigneeUserId;
+    }
+
     public TaskStatus getStatus() {
         return status;
+    }
+
+    public void setStatus(TaskStatus status) {
+        this.status = status;
     }
 
     public TaskPriority getPriority() {

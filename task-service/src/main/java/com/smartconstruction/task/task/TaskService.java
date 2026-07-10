@@ -67,6 +67,25 @@ public class TaskService {
     }
 
     @Transactional
+    public TaskResponse updateStatus(Long id, UpdateTaskStatusRequest request) {
+        Task task = findOrThrow(id);
+        if (!task.getStatus().canTransitionTo(request.status())) {
+            throw new InvalidStatusTransitionException(task.getStatus(), request.status());
+        }
+        task.setStatus(request.status());
+
+        return TaskResponse.from(taskRepository.saveAndFlush(task));
+    }
+
+    @Transactional
+    public TaskResponse assign(Long id, AssignTaskRequest request) {
+        Task task = findOrThrow(id);
+        task.setAssigneeUserId(request.assigneeUserId());
+
+        return TaskResponse.from(taskRepository.saveAndFlush(task));
+    }
+
+    @Transactional
     public void delete(Long id) {
         if (!taskRepository.existsById(id)) {
             throw new TaskNotFoundException(id);
