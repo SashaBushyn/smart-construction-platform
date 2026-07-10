@@ -8,6 +8,7 @@ volumes:
   pgadmin-data:
   auth-db-data:
   project-db-data:
+  task-db-data:
 
 services:
   pgadmin:
@@ -137,7 +138,49 @@ services:
     networks:
       - scp-net
 
+  task-db:
+    image: postgres:16-alpine
+    container_name: scp-task-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${TASK_DB_NAME:-task_db}
+      POSTGRES_USER: ${TASK_DB_USER:-task}
+      POSTGRES_PASSWORD: ${TASK_DB_PASSWORD}
+    ports:
+      - "${TASK_DB_PORT:-5435}:5432"
+    volumes:
+      - task-db-data:/var/lib/postgresql/data
+    networks:
+      - scp-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TASK_DB_USER:-task} -d ${TASK_DB_NAME:-task_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  task-service:
+    build:
+      context: .
+      dockerfile: task-service/Dockerfile
+    container_name: scp-task-service
+    restart: unless-stopped
+    environment:
+      EUREKA_DEFAULT_ZONE: http://discovery-service:8761/eureka/
+      DB_HOST: task-db
+      DB_PORT: 5432
+      DB_NAME: ${TASK_DB_NAME:-task_db}
+      DB_USER: ${TASK_DB_USER:-task}
+      DB_PASSWORD: ${TASK_DB_PASSWORD}
+    ports:
+      - "${TASK_SERVICE_PORT:-8083}:8083"
+    depends_on:
+      task-db:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    networks:
+      - scp-net
+
   # Сервіси нижче додаються по мірі реалізації відповідних тасок:
-  # task-db + task-service,
   # document-db + document-service + minio,
   # notification-db + notification-service + kafka/mailhog (за потреби)
