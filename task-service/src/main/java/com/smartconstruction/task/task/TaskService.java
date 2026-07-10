@@ -1,0 +1,72 @@
+package com.smartconstruction.task.task;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class TaskService {
+
+    private final TaskRepository taskRepository;
+
+    public TaskService(TaskRepository taskRepository) {
+        this.taskRepository = taskRepository;
+    }
+
+    @Transactional
+    public TaskResponse create(CreateTaskRequest request) {
+        Task task = new Task(
+                request.projectId(),
+                request.stageId(),
+                request.title(),
+                request.description(),
+                request.assigneeUserId(),
+                request.priority(),
+                request.dueDate()
+        );
+
+        return TaskResponse.from(taskRepository.save(task));
+    }
+
+    @Transactional(readOnly = true)
+    public TaskResponse getById(Long id) {
+        return TaskResponse.from(findOrThrow(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskResponse> list() {
+        return taskRepository.findAll().stream().map(TaskResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskResponse> listByProject(Long projectId) {
+        return taskRepository.findByProjectIdOrderByCreatedAtAsc(projectId).stream()
+                .map(TaskResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public TaskResponse update(Long id, UpdateTaskRequest request) {
+        Task task = findOrThrow(id);
+        task.setTitle(request.title());
+        task.setDescription(request.description());
+        task.setStageId(request.stageId());
+        task.setPriority(request.priority() != null ? request.priority() : task.getPriority());
+        task.setDueDate(request.dueDate());
+
+        return TaskResponse.from(taskRepository.saveAndFlush(task));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        if (!taskRepository.existsById(id)) {
+            throw new TaskNotFoundException(id);
+        }
+        taskRepository.deleteById(id);
+    }
+
+    private Task findOrThrow(Long id) {
+        return taskRepository.findById(id).orElseThrow(() -> new TaskNotFoundException(id));
+    }
+}

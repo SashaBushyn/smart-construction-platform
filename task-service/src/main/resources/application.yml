@@ -11,6 +11,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  jpa:
+    open-in-view: false
+    hibernate:
+      # схему створює виключно Flyway; Hibernate лише звіряє її з entity-мапінгами при старті
+      ddl-auto: validate
 
 eureka:
   client:
