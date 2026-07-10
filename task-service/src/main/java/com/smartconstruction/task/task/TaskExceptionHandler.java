@@ -1,5 +1,7 @@
 package com.smartconstruction.task.task;
 
+import com.smartconstruction.task.client.InvalidReferenceException;
+import com.smartconstruction.task.client.ProjectServiceUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,6 +19,26 @@ public class TaskExceptionHandler {
                 "timestamp", Instant.now().toString(),
                 "status", HttpStatus.NOT_FOUND.value(),
                 "error", "Not Found",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(InvalidReferenceException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidReference(InvalidReferenceException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "error", "Unprocessable Entity",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(ProjectServiceUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleProjectServiceUnavailable(ProjectServiceUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", HttpStatus.SERVICE_UNAVAILABLE.value(),
+                "error", "Service Unavailable",
                 "message", ex.getMessage()
         ));
     }

@@ -1,5 +1,6 @@
 package com.smartconstruction.task.task;
 
+import com.smartconstruction.task.client.ProjectServiceClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,13 +10,20 @@ import java.util.List;
 public class TaskService {
 
     private final TaskRepository taskRepository;
+    private final ProjectServiceClient projectServiceClient;
 
-    public TaskService(TaskRepository taskRepository) {
+    public TaskService(TaskRepository taskRepository, ProjectServiceClient projectServiceClient) {
         this.taskRepository = taskRepository;
+        this.projectServiceClient = projectServiceClient;
     }
 
     @Transactional
     public TaskResponse create(CreateTaskRequest request) {
+        projectServiceClient.verifyProjectExists(request.projectId());
+        if (request.stageId() != null) {
+            projectServiceClient.verifyStageExists(request.projectId(), request.stageId());
+        }
+
         Task task = new Task(
                 request.projectId(),
                 request.stageId(),
