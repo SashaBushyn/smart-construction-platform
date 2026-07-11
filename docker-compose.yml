@@ -12,6 +12,7 @@ volumes:
   document-db-data:
   minio-data:
   kafka-data:
+  notification-db-data:
 
 services:
   pgadmin:
@@ -286,5 +287,51 @@ services:
       timeout: 10s
       retries: 10
 
+  notification-db:
+    image: postgres:16-alpine
+    container_name: scp-notification-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${NOTIFICATION_DB_NAME:-notification_db}
+      POSTGRES_USER: ${NOTIFICATION_DB_USER:-notification}
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+    ports:
+      - "${NOTIFICATION_DB_PORT:-5437}:5432"
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    networks:
+      - scp-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${NOTIFICATION_DB_USER:-notification} -d ${NOTIFICATION_DB_NAME:-notification_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: scp-notification-service
+    restart: unless-stopped
+    environment:
+      EUREKA_DEFAULT_ZONE: http://discovery-service:8761/eureka/
+      DB_HOST: notification-db
+      DB_PORT: 5432
+      DB_NAME: ${NOTIFICATION_DB_NAME:-notification_db}
+      DB_USER: ${NOTIFICATION_DB_USER:-notification}
+      DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      KAFKA_BOOTSTRAP: kafka:29092
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT:-8085}:8085"
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    networks:
+      - scp-net
+
   # Сервіси нижче додаються по мірі реалізації відповідних тасок:
-  # notification-db + notification-service + mailhog (за потреби)
+  # mailhog (P5.4, за потреби)

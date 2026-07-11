@@ -33,6 +33,7 @@
         <module>project-service</module>
         <module>task-service</module>
         <module>document-service</module>
+        <module>notification-service</module>
     </modules>
 
     <dependencyManagement>
