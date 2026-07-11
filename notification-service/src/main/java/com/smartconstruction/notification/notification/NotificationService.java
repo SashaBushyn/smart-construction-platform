@@ -7,16 +7,35 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final EmailNotificationSender emailSender;
 
-    public NotificationService(NotificationRepository notificationRepository) {
+    public NotificationService(NotificationRepository notificationRepository, EmailNotificationSender emailSender) {
         this.notificationRepository = notificationRepository;
+        this.emailSender = emailSender;
     }
 
     @Transactional
     public Notification createTaskStatusNotification(Long userId, String type, String payload) {
-        // P5.3: поки лише персистимо (channel IN_APP, статус PENDING);
-        // реальна доставка (email/websocket) - P5.4
-        Notification notification = new Notification(userId, type, payload, NotificationChannel.IN_APP);
-        return notificationRepository.save(notification);
+        Notification notification = new Notification(userId, type, payload, NotificationChannel.EMAIL);
+        notificationRepository.save(notification);
+
+        // notification-service не знає email користувача (він в auth-service),
+        // тож для демо формуємо адресу з userId. У проді тут був би виклик до
+        // auth-service за реальним email. Якщо виконавця не призначено - лишаємо PENDING.
+        if (userId != null) {
+            String to = "user-" + userId + "@smartconstruction.dev";
+            boolean sent = emailSender.send(
+                    to,
+                    "Оновлення статусу задачі",
+                    "Змінився статус задачі, що вас стосується.\n\nДеталі події:\n" + payload
+            );
+            if (sent) {
+                notification.markSent();
+            } else {
+                notification.markFailed();
+            }
+        }
+
+        return notificationRepository.saveAndFlush(notification);
     }
 }

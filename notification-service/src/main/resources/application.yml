@@ -23,10 +23,19 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    # MailHog не вимагає auth/TLS - це dev-catcher
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
 
 app:
   kafka:
     task-events-topic: task-events
+  mail:
+    from: notifications@smartconstruction.dev
 
 eureka:
   client:

@@ -321,6 +321,8 @@ services:
       DB_USER: ${NOTIFICATION_DB_USER:-notification}
       DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
       KAFKA_BOOTSTRAP: kafka:29092
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
     ports:
       - "${NOTIFICATION_SERVICE_PORT:-8085}:8085"
     depends_on:
@@ -328,10 +330,19 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      mailhog:
+        condition: service_started
       discovery-service:
         condition: service_started
     networks:
       - scp-net
 
-  # Сервіси нижче додаються по мірі реалізації відповідних тасок:
-  # mailhog (P5.4, за потреби)
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: scp-mailhog
+    restart: unless-stopped
+    ports:
+      - "${MAILHOG_SMTP_PORT:-1025}:1025"   # SMTP
+      - "${MAILHOG_UI_PORT:-8025}:8025"     # веб-інтерфейс
+    networks:
+      - scp-net
