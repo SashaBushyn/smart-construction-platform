@@ -1,0 +1,55 @@
+import { apiClient } from "./client";
+
+export type ProjectStatus =
+  | "PLANNED"
+  | "IN_PROGRESS"
+  | "ON_HOLD"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export const PROJECT_STATUSES: ProjectStatus[] = [
+  "PLANNED",
+  "IN_PROGRESS",
+  "ON_HOLD",
+  "COMPLETED",
+  "CANCELLED",
+];
+
+export type Project = {
+  id: number;
+  name: string;
+  address: string | null;
+  customerName: string | null;
+  status: ProjectStatus;
+  createdBy: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// project-service віддає список як Spring Page
+type Page<T> = {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+};
+
+export type CreateProjectInput = {
+  name: string;
+  address?: string;
+  customerName?: string;
+  status: ProjectStatus;
+};
+
+export async function listProjects(page = 0, size = 50): Promise<Page<Project>> {
+  const { data } = await apiClient.get<Page<Project>>("/api/projects", {
+    params: { page, size, sort: "createdAt,desc" },
+  });
+  return data;
+}
+
+export async function createProject(input: CreateProjectInput): Promise<Project> {
+  const { data } = await apiClient.post<Project>("/api/projects", input);
+  return data;
+}
