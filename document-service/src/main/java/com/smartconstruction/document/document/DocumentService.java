@@ -6,6 +6,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -42,5 +44,26 @@ public class DocumentService {
         );
 
         return DocumentResponse.from(documentRepository.save(document));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DocumentResponse> listByProject(Long projectId) {
+        return documentRepository.findByProjectIdOrderByUploadedAtDesc(projectId).stream()
+                .map(DocumentResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Document getMetadata(Long id) {
+        return documentRepository.findById(id).orElseThrow(() -> new DocumentNotFoundException(id));
+    }
+
+    /**
+     * Повертає потік байтів файлу з MinIO. Викликач (контролер) відповідає за закриття
+     * потоку - він передається напряму у тіло HTTP-відповіді.
+     */
+    @Transactional(readOnly = true)
+    public InputStream download(Document document) {
+        return storageService.retrieve(document.getStorageKey());
     }
 }
