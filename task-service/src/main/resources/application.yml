@@ -16,6 +16,15 @@ spring:
     hibernate:
       # схему створює виключно Flyway; Hibernate лише звіряє її з entity-мапінгами при старті
       ddl-auto: validate
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+app:
+  kafka:
+    task-events-topic: task-events
 
 eureka:
   client:

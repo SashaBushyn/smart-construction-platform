@@ -1,9 +1,12 @@
 package com.smartconstruction.task.task;
 
 import com.smartconstruction.task.client.ProjectServiceClient;
+import com.smartconstruction.task.event.TaskEventPublisher;
+import com.smartconstruction.task.event.TaskStatusChangedEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -11,10 +14,16 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final ProjectServiceClient projectServiceClient;
+    private final TaskEventPublisher taskEventPublisher;
 
-    public TaskService(TaskRepository taskRepository, ProjectServiceClient projectServiceClient) {
+    public TaskService(
+            TaskRepository taskRepository,
+            ProjectServiceClient projectServiceClient,
+            TaskEventPublisher taskEventPublisher
+    ) {
         this.taskRepository = taskRepository;
         this.projectServiceClient = projectServiceClient;
+        this.taskEventPublisher = taskEventPublisher;
     }
 
     @Transactional
@@ -69,12 +78,24 @@ public class TaskService {
     @Transactional
     public TaskResponse updateStatus(Long id, UpdateTaskStatusRequest request) {
         Task task = findOrThrow(id);
-        if (!task.getStatus().canTransitionTo(request.status())) {
-            throw new InvalidStatusTransitionException(task.getStatus(), request.status());
+        TaskStatus oldStatus = task.getStatus();
+        if (!oldStatus.canTransitionTo(request.status())) {
+            throw new InvalidStatusTransitionException(oldStatus, request.status());
         }
         task.setStatus(request.status());
+        Task saved = taskRepository.saveAndFlush(task);
 
-        return TaskResponse.from(taskRepository.saveAndFlush(task));
+        taskEventPublisher.publishStatusChanged(new TaskStatusChangedEvent(
+                saved.getId(),
+                saved.getProjectId(),
+                saved.getStageId(),
+                oldStatus.name(),
+                saved.getStatus().name(),
+                saved.getAssigneeUserId(),
+                Instant.now()
+        ));
+
+        return TaskResponse.from(saved);
     }
 
     @Transactional
