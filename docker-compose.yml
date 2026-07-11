@@ -11,6 +11,7 @@ volumes:
   task-db-data:
   document-db-data:
   minio-data:
+  kafka-data:
 
 services:
   pgadmin:
@@ -253,5 +254,37 @@ services:
     networks:
       - scp-net
 
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: scp-kafka
+    restart: unless-stopped
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    environment:
+      # KRaft-режим: брокер+контролер в одному вузлі, без Zookeeper
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+      # HOST-лісенер для доступу з хоста (localhost:9092), DOCKER - зсередини мережі (kafka:29092)
+      KAFKA_LISTENERS: CONTROLLER://:9093,HOST://:9092,DOCKER://:29092
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,HOST:PLAINTEXT,DOCKER:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: scp-kafka-cluster-0001
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - scp-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
   # Сервіси нижче додаються по мірі реалізації відповідних тасок:
-  # notification-db + notification-service + kafka/mailhog (за потреби)
+  # notification-db + notification-service + mailhog (за потреби)
