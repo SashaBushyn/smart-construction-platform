@@ -9,6 +9,8 @@ volumes:
   auth-db-data:
   project-db-data:
   task-db-data:
+  document-db-data:
+  minio-data:
 
 services:
   pgadmin:
@@ -181,6 +183,75 @@ services:
     networks:
       - scp-net
 
+  document-db:
+    image: postgres:16-alpine
+    container_name: scp-document-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DOCUMENT_DB_NAME:-document_db}
+      POSTGRES_USER: ${DOCUMENT_DB_USER:-document}
+      POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD}
+    ports:
+      - "${DOCUMENT_DB_PORT:-5436}:5432"
+    volumes:
+      - document-db-data:/var/lib/postgresql/data
+    networks:
+      - scp-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DOCUMENT_DB_USER:-document} -d ${DOCUMENT_DB_NAME:-document_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
+    container_name: scp-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"      # S3 API
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"  # веб-консоль
+    volumes:
+      - minio-data:/data
+    networks:
+      - scp-net
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  document-service:
+    build:
+      context: .
+      dockerfile: document-service/Dockerfile
+    container_name: scp-document-service
+    restart: unless-stopped
+    environment:
+      EUREKA_DEFAULT_ZONE: http://discovery-service:8761/eureka/
+      DB_HOST: document-db
+      DB_PORT: 5432
+      DB_NAME: ${DOCUMENT_DB_NAME:-document_db}
+      DB_USER: ${DOCUMENT_DB_USER:-document}
+      DB_PASSWORD: ${DOCUMENT_DB_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET: ${MINIO_BUCKET:-documents}
+    ports:
+      - "${DOCUMENT_SERVICE_PORT:-8084}:8084"
+    depends_on:
+      document-db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    networks:
+      - scp-net
+
   # Сервіси нижче додаються по мірі реалізації відповідних тасок:
-  # document-db + document-service + minio,
   # notification-db + notification-service + kafka/mailhog (за потреби)
