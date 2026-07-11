@@ -1,11 +1,13 @@
 package com.smartconstruction.document.document;
 
+import com.smartconstruction.security.AuthenticatedUser;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,10 +35,9 @@ public class DocumentController {
             @RequestParam("file") MultipartFile file,
             @RequestParam("projectId") Long projectId,
             @RequestParam(value = "taskId", required = false) Long taskId,
-            // тимчасово приймається з клієнта; з P4.4 витягуватиметься з JWT (auth-common)
-            @RequestParam("uploadedBy") Long uploadedBy
+            @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
-        DocumentResponse response = documentService.upload(projectId, taskId, uploadedBy, file);
+        DocumentResponse response = documentService.upload(projectId, taskId, currentUser.userId(), file);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

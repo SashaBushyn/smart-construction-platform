@@ -16,14 +16,18 @@ spring:
           uri: lb://AUTH-SERVICE
           predicates:
             - Path=/api/auth/**
-        # ВАЖЛИВО: цей роут має йти ПЕРЕД project-service - інакше загальний
-        # /api/projects/** перехопить /api/projects/{id}/tasks раніше, ніж
-        # до нього дійде цей більш специфічний предикат (Spring Cloud Gateway
-        # бере перший роут, що заматчився, в порядку оголошення)
+        # ВАЖЛИВО: специфічні /api/projects/*/{tasks,documents} мають йти ПЕРЕД
+        # загальним project-service - інакше /api/projects/** перехопить їх раніше,
+        # ніж до них дійде черга (Spring Cloud Gateway бере перший роут, що
+        # заматчився, в порядку оголошення)
         - id: project-tasks
           uri: lb://TASK-SERVICE
           predicates:
             - Path=/api/projects/*/tasks
+        - id: project-documents
+          uri: lb://DOCUMENT-SERVICE
+          predicates:
+            - Path=/api/projects/*/documents
         - id: project-service
           uri: lb://PROJECT-SERVICE
           predicates:
@@ -32,6 +36,10 @@ spring:
           uri: lb://TASK-SERVICE
           predicates:
             - Path=/api/tasks/**
+        - id: document-service
+          uri: lb://DOCUMENT-SERVICE
+          predicates:
+            - Path=/api/documents/**
 
 eureka:
   client:
