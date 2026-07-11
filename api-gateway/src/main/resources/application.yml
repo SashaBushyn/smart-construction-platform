@@ -6,6 +6,25 @@ spring:
     name: api-gateway
   cloud:
     gateway:
+      # CORS для SPA-фронтенду (dev-origin). Preflight OPTIONS обробляється gateway
+      # до роутингу, тож на downstream-сервіси не потрапляє. Origin винесено в env,
+      # щоб легко міняти для прод-домену.
+      globalcors:
+        # без цього preflight OPTIONS проходить у downstream-сервіс, де Spring Security
+        # відхиляє його 403; прапорець змушує gateway обробляти preflight сам
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          "[/**]":
+            allowedOrigins: ${FRONTEND_ORIGIN:http://localhost:5173}
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            maxAge: 3600
       discovery:
         locator:
           # роути додаються явно по мірі готовності сервісів (P1.6, P2.5, ...),

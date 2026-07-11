@@ -1,6 +1,15 @@
-import { Outlet, Link } from "react-router-dom";
+import { Outlet, Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 
 export function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -8,7 +17,22 @@ export function Layout() {
           🏗️ Smart Construction
         </Link>
         <nav className="app-nav">
-          <Link to="/projects">Проєкти</Link>
+          {user ? (
+            <>
+              <Link to="/projects">Projects</Link>
+              <span className="user-chip">
+                {user.fullName} · {user.role}
+              </span>
+              <button type="button" className="link-button" onClick={handleLogout}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login">Sign in</Link>
+              <Link to="/register">Register</Link>
+            </>
+          )}
         </nav>
       </header>
       <main className="app-main">
