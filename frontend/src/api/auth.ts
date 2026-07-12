@@ -15,18 +15,18 @@ export type RegisterResponse = {
   createdAt: string;
 };
 
-export type Role = "ADMIN" | "FOREMAN" | "CUSTOMER" | "CONTRACTOR";
+export type Role = "ADMIN" | "HEAD_MANAGER" | "MANAGER" | "WORKER" | "CUSTOMER";
 
 export async function login(email: string, password: string): Promise<LoginResponse> {
   const { data } = await apiClient.post<LoginResponse>("/api/auth/login", { email, password });
   return data;
 }
 
+// Роль не передається: бекенд завжди створює WORKER.
 export async function register(input: {
   email: string;
   password: string;
   fullName: string;
-  role: Role;
 }): Promise<RegisterResponse> {
   const { data } = await apiClient.post<RegisterResponse>("/api/auth/register", input);
   return data;

@@ -1,10 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import type { Role } from "../api/auth";
 import { getApiErrorMessage } from "../lib/errors";
-
-const ROLES: Role[] = ["ADMIN", "FOREMAN", "CUSTOMER", "CONTRACTOR"];
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -13,7 +10,6 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("FOREMAN");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -22,7 +18,7 @@ export function RegisterPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await register({ fullName, email, password, role });
+      await register({ fullName, email, password });
       navigate("/projects", { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err, "Registration failed"));
@@ -60,21 +56,14 @@ export function RegisterPage() {
             autoComplete="new-password"
           />
         </label>
-        <label>
-          Role
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
         {error && <p className="form-error">{error}</p>}
         <button type="submit" disabled={submitting}>
           {submitting ? "Creating…" : "Create account"}
         </button>
       </form>
+      <p className="muted">
+        New accounts are created as workers. A manager or admin can change your role later.
+      </p>
       <p className="muted">
         Already have an account? <Link to="/login">Sign in</Link>
       </p>

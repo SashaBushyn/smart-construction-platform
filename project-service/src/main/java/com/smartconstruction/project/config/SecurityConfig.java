@@ -28,9 +28,9 @@ public class SecurityConfig {
                         // не-адміна на write-ендпоінт 403 підміняється на 401 (вже ловили цей
                         // баг в auth-service)
                         .requestMatchers("/actuator/**", "/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/projects/**").hasAnyRole("ADMIN", "FOREMAN")
-                        .requestMatchers(HttpMethod.PUT, "/api/projects/**").hasAnyRole("ADMIN", "FOREMAN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/projects/**").hasAnyRole("ADMIN", "FOREMAN")
+                        .requestMatchers(HttpMethod.POST, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) ->

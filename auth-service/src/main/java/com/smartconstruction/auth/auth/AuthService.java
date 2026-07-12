@@ -6,6 +6,7 @@ import com.smartconstruction.auth.user.UserRepository;
 import com.smartconstruction.security.AuthenticatedUser;
 import com.smartconstruction.security.InvalidTokenException;
 import com.smartconstruction.security.JwtTokenValidator;
+import com.smartconstruction.security.Role;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,11 +37,12 @@ public class AuthService {
             throw new EmailAlreadyExistsException(request.email());
         }
 
+        // публічна реєстрація завжди створює WORKER; підвищення ролі - лише через ADMIN
         User user = new User(
                 request.email(),
                 passwordEncoder.encode(request.password()),
                 request.fullName(),
-                request.role()
+                Role.WORKER
         );
 
         User saved = userRepository.save(user);

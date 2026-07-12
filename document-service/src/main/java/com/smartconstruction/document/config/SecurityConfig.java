@@ -27,8 +27,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**", "/error").permitAll()
                         // завантаження файлів - лише ADMIN/FOREMAN; читання/скачування -
                         // будь-який автентифікований (напр. замовник дивиться акти)
-                        .requestMatchers(HttpMethod.POST, "/api/documents/**").hasAnyRole("ADMIN", "FOREMAN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasAnyRole("ADMIN", "FOREMAN")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) ->

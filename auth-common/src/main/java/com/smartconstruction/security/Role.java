@@ -1,8 +1,9 @@
 package com.smartconstruction.security;
 
 public enum Role {
-    ADMIN,
-    FOREMAN,
-    CUSTOMER,
-    CONTRACTOR
+    ADMIN,          // системний: створюється лише в БД, призначає ролі, бачить усе
+    HEAD_MANAGER,   // бачить усі проєкти, може передавати проєкт іншому менеджеру
+    MANAGER,        // бачить свої проєкти (де він менеджер проєкту)
+    WORKER,         // карпентер/працівник, призначається на об'єкти
+    CUSTOMER        // бачить лише свій проєкт (якщо прив'язаний)
 }
