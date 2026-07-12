@@ -36,6 +36,15 @@ public class ProjectController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    // Дашборд-метрики: кількість проєктів за статусами (role-видимість як у list).
+    // Літеральний шлях /metrics має пріоритет над /{id}, тож конфлікту нема.
+    @GetMapping("/metrics")
+    public ResponseEntity<ProjectMetricsResponse> metrics(
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(projectService.metrics(currentUser));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ProjectResponse> getById(
             @PathVariable Long id,

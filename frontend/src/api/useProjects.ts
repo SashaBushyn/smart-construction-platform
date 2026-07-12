@@ -4,10 +4,18 @@ import {
   getProject,
   createProject,
   changeProjectManager,
+  getProjectMetrics,
   type CreateProjectInput,
 } from "./projects";
 
 const PROJECTS_KEY = ["projects"] as const;
+
+export function useProjectMetrics() {
+  return useQuery({
+    queryKey: ["project-metrics"],
+    queryFn: getProjectMetrics,
+  });
+}
 
 export function useProjects() {
   return useQuery({

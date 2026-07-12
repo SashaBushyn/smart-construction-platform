@@ -7,6 +7,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 @Service
 public class ProjectService {
 
@@ -51,6 +55,27 @@ public class ProjectService {
             case WORKER, CUSTOMER -> Page.empty(pageable);
         };
         return page.map(ProjectResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public ProjectMetricsResponse metrics(AuthenticatedUser currentUser) {
+        List<ProjectStatusCount> rows = switch (currentUser.role()) {
+            case ADMIN, HEAD_MANAGER -> projectRepository.countGroupedByStatus();
+            case MANAGER -> projectRepository.countGroupedByStatusForManager(currentUser.userId());
+            case WORKER, CUSTOMER -> List.of();
+        };
+
+        // Усі статуси присутні (0 за замовчуванням), стабільний порядок enum.
+        Map<ProjectStatus, Long> byStatus = new EnumMap<>(ProjectStatus.class);
+        for (ProjectStatus s : ProjectStatus.values()) {
+            byStatus.put(s, 0L);
+        }
+        long total = 0;
+        for (ProjectStatusCount row : rows) {
+            byStatus.put(row.getStatus(), row.getCount());
+            total += row.getCount();
+        }
+        return new ProjectMetricsResponse(total, byStatus);
     }
 
     // Чи має користувач бачити конкретний проєкт.

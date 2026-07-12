@@ -20,6 +20,7 @@ export function Layout() {
         <nav className="app-nav">
           {user ? (
             <>
+              <Link to="/dashboard">Dashboard</Link>
               <Link to="/projects">Projects</Link>
               {user.role === "ADMIN" && <Link to="/admin/users">Admin</Link>}
               <NotificationBell />

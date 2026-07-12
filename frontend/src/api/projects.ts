@@ -65,3 +65,14 @@ export async function changeProjectManager(id: number, managerUserId: number): P
   const { data } = await apiClient.patch<Project>(`/api/projects/${id}/manager`, { managerUserId });
   return data;
 }
+
+// Метрики дашборда: розподіл проєктів за статусами (з role-видимістю як у списку).
+export type ProjectMetrics = {
+  total: number;
+  byStatus: Record<ProjectStatus, number>;
+};
+
+export async function getProjectMetrics(): Promise<ProjectMetrics> {
+  const { data } = await apiClient.get<ProjectMetrics>("/api/projects/metrics");
+  return data;
+}

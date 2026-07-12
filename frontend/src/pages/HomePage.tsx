@@ -1,10 +1,20 @@
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+
 export function HomePage() {
+  const { user } = useAuth();
+
+  // Залогінений користувач з кореня одразу потрапляє на дашборд метрик.
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return (
     <div className="page">
       <h1>Construction Project Management Platform</h1>
       <p className="muted">
-        The application shell is ready. Authentication, projects, tasks,
-        documents and notifications screens are added in the next steps.
+        Sign in to manage construction projects, stages, tasks, documents and
+        notifications.
       </p>
     </div>
   );
