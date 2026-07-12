@@ -3,6 +3,8 @@ package com.smartconstruction.notification.notification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class NotificationService {
 
@@ -12,6 +14,13 @@ public class NotificationService {
     public NotificationService(NotificationRepository notificationRepository, EmailNotificationSender emailSender) {
         this.notificationRepository = notificationRepository;
         this.emailSender = emailSender;
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificationResponse> listForUser(Long userId) {
+        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(NotificationResponse::from)
+                .toList();
     }
 
     @Transactional

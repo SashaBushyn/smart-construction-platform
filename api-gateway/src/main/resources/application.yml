@@ -59,6 +59,10 @@ spring:
           uri: lb://DOCUMENT-SERVICE
           predicates:
             - Path=/api/documents/**
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
 
 eureka:
   client:

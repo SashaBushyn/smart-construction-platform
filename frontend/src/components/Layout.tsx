@@ -1,5 +1,6 @@
 import { Outlet, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { NotificationBell } from "./NotificationBell";
 
 export function Layout() {
   const { user, logout } = useAuth();
@@ -20,6 +21,7 @@ export function Layout() {
           {user ? (
             <>
               <Link to="/projects">Projects</Link>
+              <NotificationBell />
               <span className="user-chip">
                 {user.fullName} · {user.role}
               </span>

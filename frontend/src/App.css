@@ -26,6 +26,81 @@
 .app-nav {
   display: flex;
   gap: 1rem;
+  align-items: center;
+}
+
+.bell {
+  position: relative;
+}
+
+.bell-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.2rem;
+  position: relative;
+  padding: 0.2rem;
+  line-height: 1;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bell-dropdown {
+  position: absolute;
+  right: 0;
+  top: 130%;
+  width: 320px;
+  max-height: 400px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  z-index: 20;
+}
+
+.bell-dropdown-header {
+  font-weight: 600;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.bell-empty {
+  padding: 0.9rem;
+  margin: 0;
+}
+
+.bell-item {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.bell-item:last-child {
+  border-bottom: none;
+}
+
+.bell-item-text {
+  font-size: 0.9rem;
+}
+
+.bell-item-time {
+  font-size: 0.75rem;
+  margin-top: 0.15rem;
 }
 
 .app-main {
