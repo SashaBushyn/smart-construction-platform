@@ -76,6 +76,15 @@ public class ProjectService {
         return ProjectResponse.from(projectRepository.saveAndFlush(project));
     }
 
+    // Передача проєкту іншому менеджеру. Дозвіл (лише ADMIN/HEAD_MANAGER) enforced
+    // на рівні SecurityConfig (PATCH matcher), тож тут перевіряємо лише існування проєкту.
+    @Transactional
+    public ProjectResponse changeManager(Long id, ChangeManagerRequest request) {
+        Project project = findOrThrow(id);
+        project.setManagerUserId(request.managerUserId());
+        return ProjectResponse.from(projectRepository.saveAndFlush(project));
+    }
+
     @Transactional
     public void delete(Long id) {
         if (!projectRepository.existsById(id)) {

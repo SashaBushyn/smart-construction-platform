@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -54,6 +55,15 @@ public class ProjectController {
     @PutMapping("/{id}")
     public ResponseEntity<ProjectResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateProjectRequest request) {
         return ResponseEntity.ok(projectService.update(id, request));
+    }
+
+    // Передача проєкту іншому менеджеру - лише ADMIN/HEAD_MANAGER (guard у SecurityConfig).
+    @PatchMapping("/{id}/manager")
+    public ResponseEntity<ProjectResponse> changeManager(
+            @PathVariable Long id,
+            @Valid @RequestBody ChangeManagerRequest request
+    ) {
+        return ResponseEntity.ok(projectService.changeManager(id, request));
     }
 
     @DeleteMapping("/{id}")

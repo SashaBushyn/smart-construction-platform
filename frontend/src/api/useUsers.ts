@@ -1,13 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listUsers, assignRole } from "./users";
+import { listUsers, assignRole, listManagerCandidates } from "./users";
 import type { Role } from "./auth";
 
 const USERS_KEY = ["users"] as const;
+const MANAGER_CANDIDATES_KEY = ["manager-candidates"] as const;
 
 export function useUsers() {
   return useQuery({
     queryKey: USERS_KEY,
     queryFn: listUsers,
+  });
+}
+
+// Кандидати на менеджера. enabled - щоб не смикати ендпоінт для ролей без доступу (403).
+export function useManagerCandidates(enabled: boolean) {
+  return useQuery({
+    queryKey: MANAGER_CANDIDATES_KEY,
+    queryFn: listManagerCandidates,
+    enabled,
   });
 }
 

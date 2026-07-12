@@ -30,6 +30,15 @@ public class UserAdminController {
         return ResponseEntity.ok(userAdminService.listUsers());
     }
 
+    // Кандидати на менеджера проєкту - доступно також HEAD_MANAGER (не лише ADMIN),
+    // бо HEAD_MANAGER передає проєкти іншим менеджерам. Method-level @PreAuthorize
+    // перекриває class-level "hasRole('ADMIN')".
+    @GetMapping("/managers")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HEAD_MANAGER')")
+    public ResponseEntity<List<ManagerOptionResponse>> listManagerCandidates() {
+        return ResponseEntity.ok(userAdminService.listManagerCandidates());
+    }
+
     @PatchMapping("/{id}/role")
     public ResponseEntity<UserSummaryResponse> assignRole(
             @PathVariable Long id,

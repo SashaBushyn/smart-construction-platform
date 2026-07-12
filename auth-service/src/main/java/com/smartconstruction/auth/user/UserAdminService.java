@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class UserAdminService {
@@ -20,6 +21,15 @@ public class UserAdminService {
     public List<UserSummaryResponse> listUsers() {
         return userRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
                 .map(UserSummaryResponse::from)
+                .toList();
+    }
+
+    // Кандидати на менеджера проєкту: користувачі з роллю MANAGER або HEAD_MANAGER.
+    // Використовується для dropdown-а зміни менеджера (Таска #29).
+    @Transactional(readOnly = true)
+    public List<ManagerOptionResponse> listManagerCandidates() {
+        return userRepository.findByRoleInOrderByFullNameAsc(Set.of(Role.MANAGER, Role.HEAD_MANAGER)).stream()
+                .map(ManagerOptionResponse::from)
                 .toList();
     }
 

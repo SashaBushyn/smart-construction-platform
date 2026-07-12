@@ -59,3 +59,9 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
   const { data } = await apiClient.post<Project>("/api/projects", input);
   return data;
 }
+
+// Передача проєкту іншому менеджеру (ADMIN/HEAD_MANAGER).
+export async function changeProjectManager(id: number, managerUserId: number): Promise<Project> {
+  const { data } = await apiClient.patch<Project>(`/api/projects/${id}/manager`, { managerUserId });
+  return data;
+}

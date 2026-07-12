@@ -30,6 +30,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .requestMatchers(HttpMethod.PUT, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        // Передача проєкту іншому менеджеру - лише ADMIN/HEAD_MANAGER
+                        .requestMatchers(HttpMethod.PATCH, "/api/projects/*/manager").hasAnyRole("ADMIN", "HEAD_MANAGER")
                         .requestMatchers(HttpMethod.DELETE, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .anyRequest().authenticated()
                 )

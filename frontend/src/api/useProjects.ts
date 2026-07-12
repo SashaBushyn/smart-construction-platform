@@ -1,5 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listProjects, getProject, createProject, type CreateProjectInput } from "./projects";
+import {
+  listProjects,
+  getProject,
+  createProject,
+  changeProjectManager,
+  type CreateProjectInput,
+} from "./projects";
 
 const PROJECTS_KEY = ["projects"] as const;
 
@@ -23,6 +29,18 @@ export function useCreateProject() {
     mutationFn: (input: CreateProjectInput) => createProject(input),
     onSuccess: () => {
       // після створення оновлюємо список
+      qc.invalidateQueries({ queryKey: PROJECTS_KEY });
+    },
+  });
+}
+
+export function useChangeManager(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (managerUserId: number) => changeProjectManager(id, managerUserId),
+    onSuccess: () => {
+      // оновлюємо деталі проєкту і список (видимість могла змінитись)
+      qc.invalidateQueries({ queryKey: ["project", id] });
       qc.invalidateQueries({ queryKey: PROJECTS_KEY });
     },
   });

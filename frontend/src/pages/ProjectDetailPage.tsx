@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useProject } from "../api/useProjects";
+import { useProject, useChangeManager } from "../api/useProjects";
+import { useManagerCandidates } from "../api/useUsers";
+import { useAuth } from "../auth/AuthContext";
 import { useStages, useCreateStage, useUpdateStage, useDeleteStage } from "../api/useStages";
 import { PROJECT_STATUSES, type ProjectStatus } from "../api/projects";
 import type { Stage } from "../api/stages";
@@ -13,11 +15,19 @@ export function ProjectDetailPage() {
   const { id } = useParams();
   const projectId = Number(id);
 
+  const { user } = useAuth();
+  const canManage = user?.role === "ADMIN" || user?.role === "HEAD_MANAGER";
+
   const projectQuery = useProject(projectId);
   const stagesQuery = useStages(projectId);
   const createStage = useCreateStage(projectId);
   const updateStage = useUpdateStage(projectId);
   const deleteStage = useDeleteStage(projectId);
+  const managersQuery = useManagerCandidates(canManage);
+  const changeManager = useChangeManager(projectId);
+
+  const [selectedManager, setSelectedManager] = useState("");
+  const [managerMsg, setManagerMsg] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [stageOrder, setStageOrder] = useState("");
@@ -65,6 +75,30 @@ export function ProjectDetailPage() {
     });
   }
 
+  async function handleChangeManager(e: FormEvent) {
+    e.preventDefault();
+    setManagerMsg(null);
+    if (!project) return;
+    const target = Number(selectedManager || project.managerUserId);
+    if (target === project.managerUserId) {
+      setManagerMsg("This user is already the manager.");
+      return;
+    }
+    try {
+      await changeManager.mutateAsync(target);
+      setManagerMsg("Manager updated.");
+    } catch (err) {
+      setManagerMsg(getApiErrorMessage(err, "Failed to change manager"));
+    }
+  }
+
+  // Ім'я менеджера з довідника кандидатів (доступний лише ADMIN/HEAD_MANAGER),
+  // інакше показуємо власне ім'я (менеджер дивиться свій проєкт) або #id.
+  const managerName =
+    managersQuery.data?.find((m) => m.id === project?.managerUserId)?.fullName ??
+    (user?.userId === project?.managerUserId ? user?.fullName : undefined) ??
+    (project ? `#${project.managerUserId}` : "—");
+
   if (projectQuery.isLoading) {
     return <div className="page"><p className="muted">Loading project…</p></div>;
   }
@@ -94,8 +128,32 @@ export function ProjectDetailPage() {
         <dl className="detail-grid">
           <div><dt>Address</dt><dd>{project.address ?? "—"}</dd></div>
           <div><dt>Customer</dt><dd>{project.customerName ?? "—"}</dd></div>
+          <div><dt>Manager</dt><dd>{managerName}</dd></div>
           <div><dt>Created</dt><dd>{new Date(project.createdAt).toLocaleDateString()}</dd></div>
         </dl>
+
+        {canManage && (
+          <form onSubmit={handleChangeManager} className="form form-inline" style={{ marginTop: "1rem" }}>
+            <label>
+              Transfer to
+              <select
+                value={selectedManager || String(project.managerUserId)}
+                onChange={(e) => setSelectedManager(e.target.value)}
+                className="inline-select"
+              >
+                {managersQuery.data?.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.fullName} · {m.role}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" disabled={changeManager.isPending}>
+              {changeManager.isPending ? "Transferring…" : "Change manager"}
+            </button>
+            {managerMsg && <span className="muted" style={{ alignSelf: "center" }}>{managerMsg}</span>}
+          </form>
+        )}
       </section>
 
       <h2>Stages</h2>
