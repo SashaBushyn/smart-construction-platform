@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { useProject, useChangeManager } from "../api/useProjects";
 import { useManagerCandidates } from "../api/useUsers";
 import { useAuth } from "../auth/AuthContext";
-import { useStages, useCreateStage, useUpdateStage, useDeleteStage } from "../api/useStages";
+import { useStages, useUpdateStage, useDeleteStage } from "../api/useStages";
 import { PROJECT_STATUSES, type ProjectStatus } from "../api/projects";
 import type { Stage } from "../api/stages";
 import { STATUS_LABELS } from "../lib/statusLabels";
@@ -20,7 +20,6 @@ export function ProjectDetailPage() {
 
   const projectQuery = useProject(projectId);
   const stagesQuery = useStages(projectId);
-  const createStage = useCreateStage(projectId);
   const updateStage = useUpdateStage(projectId);
   const deleteStage = useDeleteStage(projectId);
   const managersQuery = useManagerCandidates(canManage);
@@ -29,36 +28,8 @@ export function ProjectDetailPage() {
   const [selectedManager, setSelectedManager] = useState("");
   const [managerMsg, setManagerMsg] = useState<string | null>(null);
 
-  const [name, setName] = useState("");
-  const [stageOrder, setStageOrder] = useState("");
-  const [status, setStatus] = useState<ProjectStatus>("PLANNED");
-  const [plannedStartDate, setPlannedStartDate] = useState("");
-  const [plannedEndDate, setPlannedEndDate] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-
   const project = projectQuery.data;
   const stages = stagesQuery.data ?? [];
-
-  async function handleAddStage(e: FormEvent) {
-    e.preventDefault();
-    setFormError(null);
-    try {
-      await createStage.mutateAsync({
-        name,
-        stageOrder: Number(stageOrder),
-        status,
-        plannedStartDate: plannedStartDate || null,
-        plannedEndDate: plannedEndDate || null,
-      });
-      setName("");
-      setStageOrder("");
-      setStatus("PLANNED");
-      setPlannedStartDate("");
-      setPlannedEndDate("");
-    } catch (err) {
-      setFormError(getApiErrorMessage(err, "Failed to add stage"));
-    }
-  }
 
   function handleStatusChange(stage: Stage, newStatus: ProjectStatus) {
     updateStage.mutate({
@@ -156,11 +127,16 @@ export function ProjectDetailPage() {
         )}
       </section>
 
-      <h2>Stages</h2>
+      <div className="page-header">
+        <h2>Stages</h2>
+        <Link to={`/projects/${projectId}/stages/new`} className="button-primary">
+          Add stage
+        </Link>
+      </div>
 
       {stagesQuery.isLoading && <p className="muted">Loading stages…</p>}
       {!stagesQuery.isLoading && stages.length === 0 && (
-        <p className="muted">No stages yet. Add the first one below.</p>
+        <p className="muted">No stages yet. Add the first one.</p>
       )}
       {stages.length > 0 && (
         <table className="data-table">
@@ -208,47 +184,6 @@ export function ProjectDetailPage() {
           </tbody>
         </table>
       )}
-
-      <section className="card" style={{ marginTop: "1.5rem" }}>
-        <h2>Add stage</h2>
-        <form onSubmit={handleAddStage} className="form form-inline">
-          <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </label>
-          <label>
-            Order
-            <input
-              type="number"
-              value={stageOrder}
-              onChange={(e) => setStageOrder(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Planned start
-            <input type="date" value={plannedStartDate} onChange={(e) => setPlannedStartDate(e.target.value)} />
-          </label>
-          <label>
-            Planned end
-            <input type="date" value={plannedEndDate} onChange={(e) => setPlannedEndDate(e.target.value)} />
-          </label>
-          <label>
-            Status
-            <select value={status} onChange={(e) => setStatus(e.target.value as ProjectStatus)}>
-              {PROJECT_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" disabled={createStage.isPending}>
-            {createStage.isPending ? "Adding…" : "Add stage"}
-          </button>
-        </form>
-        {formError && <p className="form-error">{formError}</p>}
-      </section>
 
       <h2 style={{ marginTop: "2rem" }}>Task board</h2>
       <TaskBoard projectId={projectId} />
