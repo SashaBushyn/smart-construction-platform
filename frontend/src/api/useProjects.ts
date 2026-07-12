@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listProjects, createProject, type CreateProjectInput } from "./projects";
+import { listProjects, getProject, createProject, type CreateProjectInput } from "./projects";
 
 const PROJECTS_KEY = ["projects"] as const;
 
@@ -7,6 +7,13 @@ export function useProjects() {
   return useQuery({
     queryKey: PROJECTS_KEY,
     queryFn: () => listProjects(),
+  });
+}
+
+export function useProject(id: number) {
+  return useQuery({
+    queryKey: ["project", id],
+    queryFn: () => getProject(id),
   });
 }
 

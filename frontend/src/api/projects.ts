@@ -49,6 +49,11 @@ export async function listProjects(page = 0, size = 50): Promise<Page<Project>> 
   return data;
 }
 
+export async function getProject(id: number): Promise<Project> {
+  const { data } = await apiClient.get<Project>(`/api/projects/${id}`);
+  return data;
+}
+
 export async function createProject(input: CreateProjectInput): Promise<Project> {
   const { data } = await apiClient.post<Project>("/api/projects", input);
   return data;

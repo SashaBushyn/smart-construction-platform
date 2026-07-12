@@ -2,15 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useCreateProject } from "../api/useProjects";
 import { PROJECT_STATUSES, type ProjectStatus } from "../api/projects";
+import { STATUS_LABELS } from "../lib/statusLabels";
 import { getApiErrorMessage } from "../lib/errors";
-
-const STATUS_LABELS: Record<ProjectStatus, string> = {
-  PLANNED: "Planned",
-  IN_PROGRESS: "In progress",
-  ON_HOLD: "On hold",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-};
 
 export function NewProjectPage() {
   const navigate = useNavigate();

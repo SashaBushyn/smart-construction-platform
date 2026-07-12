@@ -1,14 +1,6 @@
 import { Link } from "react-router-dom";
 import { useProjects } from "../api/useProjects";
-import type { ProjectStatus } from "../api/projects";
-
-const STATUS_LABELS: Record<ProjectStatus, string> = {
-  PLANNED: "Planned",
-  IN_PROGRESS: "In progress",
-  ON_HOLD: "On hold",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-};
+import { STATUS_LABELS } from "../lib/statusLabels";
 
 export function ProjectsPage() {
   const { data, isLoading, isError } = useProjects();
@@ -41,9 +33,11 @@ export function ProjectsPage() {
           </thead>
           <tbody>
             {projects.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id} className="row-link">
                 <td>{p.id}</td>
-                <td>{p.name}</td>
+                <td>
+                  <Link to={`/projects/${p.id}`}>{p.name}</Link>
+                </td>
                 <td>{p.address ?? "—"}</td>
                 <td>{p.customerName ?? "—"}</td>
                 <td>
