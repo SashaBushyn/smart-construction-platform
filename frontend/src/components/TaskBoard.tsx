@@ -13,6 +13,7 @@ import {
   type TaskPriority,
 } from "../api/tasks";
 import { getApiErrorMessage } from "../lib/errors";
+import { Modal } from "./Modal";
 
 const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: "TODO", label: "To do" },
@@ -38,12 +39,18 @@ export function TaskBoard({ projectId }: { projectId: number }) {
   const assignTask = useAssignTask(projectId);
   const deleteTask = useDeleteTask(projectId);
 
+  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
   const [assignee, setAssignee] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const tasks = tasksQuery.data ?? [];
+
+  function closeModal() {
+    setOpen(false);
+    setFormError(null);
+  }
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
@@ -58,6 +65,7 @@ export function TaskBoard({ projectId }: { projectId: number }) {
       setTitle("");
       setPriority("MEDIUM");
       setAssignee("");
+      setOpen(false);
     } catch (err) {
       setFormError(getApiErrorMessage(err, "Failed to create task"));
     }
@@ -73,12 +81,18 @@ export function TaskBoard({ projectId }: { projectId: number }) {
 
   return (
     <div>
-      <section className="card">
-        <h2>Add task</h2>
-        <form onSubmit={handleCreate} className="form form-inline">
+      <div className="page-header">
+        <span />
+        <button type="button" className="button-primary" onClick={() => setOpen(true)}>
+          Add task
+        </button>
+      </div>
+
+      <Modal open={open} onClose={closeModal} title="Add task">
+        <form onSubmit={handleCreate} className="form">
           <label>
             Title
-            <input value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
           </label>
           <label>
             Priority
@@ -99,12 +113,17 @@ export function TaskBoard({ projectId }: { projectId: number }) {
               placeholder="optional"
             />
           </label>
-          <button type="submit" disabled={createTask.isPending}>
-            {createTask.isPending ? "Adding…" : "Add task"}
-          </button>
+          {formError && <p className="form-error">{formError}</p>}
+          <div className="form-actions">
+            <button type="submit" disabled={createTask.isPending}>
+              {createTask.isPending ? "Adding…" : "Add task"}
+            </button>
+            <button type="button" className="button-secondary" onClick={closeModal}>
+              Cancel
+            </button>
+          </div>
         </form>
-        {formError && <p className="form-error">{formError}</p>}
-      </section>
+      </Modal>
 
       {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
 
