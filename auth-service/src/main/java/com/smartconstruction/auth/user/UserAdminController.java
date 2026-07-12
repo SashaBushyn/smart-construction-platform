@@ -1,0 +1,40 @@
+package com.smartconstruction.auth.user;
+
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+// Керування користувачами - лише ADMIN (перевірка @PreAuthorize, method security
+// увімкнено в SecurityConfig auth-service).
+@RestController
+@RequestMapping("/api/auth/users")
+@PreAuthorize("hasRole('ADMIN')")
+public class UserAdminController {
+
+    private final UserAdminService userAdminService;
+
+    public UserAdminController(UserAdminService userAdminService) {
+        this.userAdminService = userAdminService;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<UserSummaryResponse>> listUsers() {
+        return ResponseEntity.ok(userAdminService.listUsers());
+    }
+
+    @PatchMapping("/{id}/role")
+    public ResponseEntity<UserSummaryResponse> assignRole(
+            @PathVariable Long id,
+            @Valid @RequestBody AssignRoleRequest request
+    ) {
+        return ResponseEntity.ok(userAdminService.assignRole(id, request.role()));
+    }
+}

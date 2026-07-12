@@ -7,6 +7,7 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { NewProjectPage } from "./pages/NewProjectPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
+import { AdminUsersPage } from "./pages/AdminUsersPage";
 import "./App.css";
 
 function App() {
@@ -37,6 +38,14 @@ function App() {
           element={
             <ProtectedRoute>
               <ProjectDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/users"
+          element={
+            <ProtectedRoute roles={["ADMIN"]}>
+              <AdminUsersPage />
             </ProtectedRoute>
           }
         />

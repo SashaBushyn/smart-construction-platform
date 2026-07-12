@@ -21,6 +21,7 @@ export function Layout() {
           {user ? (
             <>
               <Link to="/projects">Projects</Link>
+              {user.role === "ADMIN" && <Link to="/admin/users">Admin</Link>}
               <NotificationBell />
               <span className="user-chip">
                 {user.fullName} · {user.role}
