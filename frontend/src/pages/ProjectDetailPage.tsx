@@ -7,6 +7,7 @@ import type { Stage } from "../api/stages";
 import { STATUS_LABELS } from "../lib/statusLabels";
 import { getApiErrorMessage } from "../lib/errors";
 import { TaskBoard } from "../components/TaskBoard";
+import { DocumentsSection } from "../components/DocumentsSection";
 
 export function ProjectDetailPage() {
   const { id } = useParams();
@@ -193,6 +194,9 @@ export function ProjectDetailPage() {
 
       <h2 style={{ marginTop: "2rem" }}>Task board</h2>
       <TaskBoard projectId={projectId} />
+
+      <h2 style={{ marginTop: "2rem" }}>Documents</h2>
+      <DocumentsSection projectId={projectId} />
     </div>
   );
 }
