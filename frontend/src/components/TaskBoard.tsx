@@ -1,0 +1,161 @@
+import { useState, type FormEvent } from "react";
+import {
+  useProjectTasks,
+  useCreateTask,
+  useUpdateTaskStatus,
+  useAssignTask,
+  useDeleteTask,
+} from "../api/useTasks";
+import {
+  TASK_PRIORITIES,
+  type Task,
+  type TaskStatus,
+  type TaskPriority,
+} from "../api/tasks";
+import { getApiErrorMessage } from "../lib/errors";
+
+const COLUMNS: { status: TaskStatus; label: string }[] = [
+  { status: "TODO", label: "To do" },
+  { status: "IN_PROGRESS", label: "In progress" },
+  { status: "DONE", label: "Done" },
+];
+
+// Дозволені переходи (дзеркалять стейт-машину task-service):
+// TODO <-> IN_PROGRESS, IN_PROGRESS -> DONE, DONE термінальний.
+const NEXT_MOVES: Record<TaskStatus, { to: TaskStatus; label: string }[]> = {
+  TODO: [{ to: "IN_PROGRESS", label: "Start →" }],
+  IN_PROGRESS: [
+    { to: "TODO", label: "← To do" },
+    { to: "DONE", label: "Complete →" },
+  ],
+  DONE: [],
+};
+
+export function TaskBoard({ projectId }: { projectId: number }) {
+  const tasksQuery = useProjectTasks(projectId);
+  const createTask = useCreateTask(projectId);
+  const updateStatus = useUpdateTaskStatus(projectId);
+  const assignTask = useAssignTask(projectId);
+  const deleteTask = useDeleteTask(projectId);
+
+  const [title, setTitle] = useState("");
+  const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
+  const [assignee, setAssignee] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const tasks = tasksQuery.data ?? [];
+
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    try {
+      await createTask.mutateAsync({
+        projectId,
+        title,
+        priority,
+        assigneeUserId: assignee ? Number(assignee) : null,
+      });
+      setTitle("");
+      setPriority("MEDIUM");
+      setAssignee("");
+    } catch (err) {
+      setFormError(getApiErrorMessage(err, "Failed to create task"));
+    }
+  }
+
+  function handleAssign(task: Task) {
+    const input = window.prompt("Assign to user ID:", task.assigneeUserId?.toString() ?? "");
+    if (input === null) return;
+    const userId = Number(input);
+    if (!Number.isFinite(userId) || userId <= 0) return;
+    assignTask.mutate({ taskId: task.id, assigneeUserId: userId });
+  }
+
+  return (
+    <div>
+      <section className="card">
+        <h2>Add task</h2>
+        <form onSubmit={handleCreate} className="form form-inline">
+          <label>
+            Title
+            <input value={title} onChange={(e) => setTitle(e.target.value)} required />
+          </label>
+          <label>
+            Priority
+            <select value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)}>
+              {TASK_PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Assignee (user ID)
+            <input
+              type="number"
+              value={assignee}
+              onChange={(e) => setAssignee(e.target.value)}
+              placeholder="optional"
+            />
+          </label>
+          <button type="submit" disabled={createTask.isPending}>
+            {createTask.isPending ? "Adding…" : "Add task"}
+          </button>
+        </form>
+        {formError && <p className="form-error">{formError}</p>}
+      </section>
+
+      {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
+
+      <div className="board">
+        {COLUMNS.map((col) => {
+          const colTasks = tasks.filter((t) => t.status === col.status);
+          return (
+            <div key={col.status} className="board-column">
+              <div className="board-column-header">
+                {col.label} <span className="board-count">{colTasks.length}</span>
+              </div>
+              {colTasks.map((task) => (
+                <div key={task.id} className="task-card">
+                  <div className="task-card-title">{task.title}</div>
+                  <div className="task-card-meta">
+                    <span className={`priority priority-${task.priority.toLowerCase()}`}>
+                      {task.priority}
+                    </span>
+                    <span className="muted">
+                      {task.assigneeUserId ? `#${task.assigneeUserId}` : "unassigned"}
+                    </span>
+                  </div>
+                  <div className="task-card-actions">
+                    {NEXT_MOVES[task.status].map((move) => (
+                      <button
+                        key={move.to}
+                        type="button"
+                        className="chip-button"
+                        onClick={() => updateStatus.mutate({ taskId: task.id, status: move.to })}
+                      >
+                        {move.label}
+                      </button>
+                    ))}
+                    <button type="button" className="chip-button" onClick={() => handleAssign(task)}>
+                      Assign
+                    </button>
+                    <button
+                      type="button"
+                      className="chip-button danger"
+                      onClick={() => deleteTask.mutate(task.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {colTasks.length === 0 && <p className="muted board-empty">—</p>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

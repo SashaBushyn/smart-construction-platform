@@ -21,6 +21,10 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        # не висіти 60с (дефолт), якщо брокер недоступний - падати швидко,
+        # публікація події все одно non-fatal (див. TaskEventPublisher)
+        max.block.ms: 5000
 
 app:
   kafka:

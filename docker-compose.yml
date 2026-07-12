@@ -175,10 +175,13 @@ services:
       DB_NAME: ${TASK_DB_NAME:-task_db}
       DB_USER: ${TASK_DB_USER:-task}
       DB_PASSWORD: ${TASK_DB_PASSWORD}
+      KAFKA_BOOTSTRAP: kafka:29092
     ports:
       - "${TASK_SERVICE_PORT:-8083}:8083"
     depends_on:
       task-db:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
       discovery-service:
         condition: service_started

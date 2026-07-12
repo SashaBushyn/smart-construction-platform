@@ -6,6 +6,7 @@ import { PROJECT_STATUSES, type ProjectStatus } from "../api/projects";
 import type { Stage } from "../api/stages";
 import { STATUS_LABELS } from "../lib/statusLabels";
 import { getApiErrorMessage } from "../lib/errors";
+import { TaskBoard } from "../components/TaskBoard";
 
 export function ProjectDetailPage() {
   const { id } = useParams();
@@ -189,6 +190,9 @@ export function ProjectDetailPage() {
         </form>
         {formError && <p className="form-error">{formError}</p>}
       </section>
+
+      <h2 style={{ marginTop: "2rem" }}>Task board</h2>
+      <TaskBoard projectId={projectId} />
     </div>
   );
 }
