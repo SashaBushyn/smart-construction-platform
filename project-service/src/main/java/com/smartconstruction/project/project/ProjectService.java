@@ -1,5 +1,7 @@
 package com.smartconstruction.project.project;
 
+import com.smartconstruction.security.AuthenticatedUser;
+import com.smartconstruction.security.Role;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -15,26 +17,49 @@ public class ProjectService {
     }
 
     @Transactional
-    public ProjectResponse create(CreateProjectRequest request, Long createdBy) {
+    public ProjectResponse create(CreateProjectRequest request, AuthenticatedUser currentUser) {
+        // Творець стає менеджером проєкту (creator = manager).
+        Long me = currentUser.userId();
         Project project = new Project(
                 request.name(),
                 request.address(),
                 request.customerName(),
                 request.status(),
-                createdBy
+                me,
+                me
         );
 
         return ProjectResponse.from(projectRepository.save(project));
     }
 
     @Transactional(readOnly = true)
-    public ProjectResponse getById(Long id) {
-        return ProjectResponse.from(findOrThrow(id));
+    public ProjectResponse getById(Long id, AuthenticatedUser currentUser) {
+        Project project = findOrThrow(id);
+        if (!canSee(project, currentUser)) {
+            // Ховаємо існування чужого проєкту від MANAGER/WORKER/CUSTOMER.
+            throw new ProjectNotFoundException(id);
+        }
+        return ProjectResponse.from(project);
     }
 
     @Transactional(readOnly = true)
-    public Page<ProjectResponse> list(Pageable pageable) {
-        return projectRepository.findAll(pageable).map(ProjectResponse::from);
+    public Page<ProjectResponse> list(Pageable pageable, AuthenticatedUser currentUser) {
+        Page<Project> page = switch (currentUser.role()) {
+            case ADMIN, HEAD_MANAGER -> projectRepository.findAll(pageable);
+            case MANAGER -> projectRepository.findByManagerUserId(currentUser.userId(), pageable);
+            // WORKER бачитиме проєкти через members (Таска 8), CUSTOMER - через customer-лінк (пізніше).
+            case WORKER, CUSTOMER -> Page.empty(pageable);
+        };
+        return page.map(ProjectResponse::from);
+    }
+
+    // Чи має користувач бачити конкретний проєкт.
+    private boolean canSee(Project project, AuthenticatedUser currentUser) {
+        Role role = currentUser.role();
+        if (role == Role.ADMIN || role == Role.HEAD_MANAGER) {
+            return true;
+        }
+        return role == Role.MANAGER && project.getManagerUserId().equals(currentUser.userId());
     }
 
     @Transactional

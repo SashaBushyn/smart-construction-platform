@@ -31,18 +31,24 @@ public class ProjectController {
             @Valid @RequestBody CreateProjectRequest request,
             @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
-        ProjectResponse response = projectService.create(request, currentUser.userId());
+        ProjectResponse response = projectService.create(request, currentUser);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProjectResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(projectService.getById(id));
+    public ResponseEntity<ProjectResponse> getById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(projectService.getById(id, currentUser));
     }
 
     @GetMapping
-    public ResponseEntity<Page<ProjectResponse>> list(Pageable pageable) {
-        return ResponseEntity.ok(projectService.list(pageable));
+    public ResponseEntity<Page<ProjectResponse>> list(
+            Pageable pageable,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(projectService.list(pageable, currentUser));
     }
 
     @PutMapping("/{id}")

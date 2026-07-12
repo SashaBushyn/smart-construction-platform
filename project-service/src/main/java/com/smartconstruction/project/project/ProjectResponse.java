@@ -9,6 +9,7 @@ public record ProjectResponse(
         String customerName,
         ProjectStatus status,
         Long createdBy,
+        Long managerUserId,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -20,6 +21,7 @@ public record ProjectResponse(
                 project.getCustomerName(),
                 project.getStatus(),
                 project.getCreatedBy(),
+                project.getManagerUserId(),
                 project.getCreatedAt(),
                 project.getUpdatedAt()
         );

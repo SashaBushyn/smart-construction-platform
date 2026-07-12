@@ -22,6 +22,7 @@ export type Project = {
   customerName: string | null;
   status: ProjectStatus;
   createdBy: number;
+  managerUserId: number;
   createdAt: string;
   updatedAt: string;
 };

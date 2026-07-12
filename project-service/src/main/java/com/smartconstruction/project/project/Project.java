@@ -37,6 +37,9 @@ public class Project {
     @Column(name = "created_by", nullable = false)
     private Long createdBy;
 
+    @Column(name = "manager_user_id", nullable = false)
+    private Long managerUserId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -47,12 +50,14 @@ public class Project {
         // JPA
     }
 
-    public Project(String name, String address, String customerName, ProjectStatus status, Long createdBy) {
+    public Project(String name, String address, String customerName, ProjectStatus status,
+                   Long createdBy, Long managerUserId) {
         this.name = name;
         this.address = address;
         this.customerName = customerName;
         this.status = status;
         this.createdBy = createdBy;
+        this.managerUserId = managerUserId;
     }
 
     @PrePersist
@@ -107,6 +112,14 @@ public class Project {
 
     public Long getCreatedBy() {
         return createdBy;
+    }
+
+    public Long getManagerUserId() {
+        return managerUserId;
+    }
+
+    public void setManagerUserId(Long managerUserId) {
+        this.managerUserId = managerUserId;
     }
 
     public Instant getCreatedAt() {
