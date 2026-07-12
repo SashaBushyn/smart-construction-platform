@@ -135,7 +135,7 @@ export function ProjectDetailPage() {
         {canManage && (
           <form onSubmit={handleChangeManager} className="form form-inline" style={{ marginTop: "1rem" }}>
             <label>
-              Transfer to
+              Manager
               <select
                 value={selectedManager || String(project.managerUserId)}
                 onChange={(e) => setSelectedManager(e.target.value)}
@@ -143,7 +143,7 @@ export function ProjectDetailPage() {
               >
                 {managersQuery.data?.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.fullName} · {m.role}
+                    {m.fullName}
                   </option>
                 ))}
               </select>
