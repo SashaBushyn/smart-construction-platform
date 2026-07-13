@@ -60,6 +60,18 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
   return data;
 }
 
+export type UpdateProjectInput = {
+  name: string;
+  address?: string;
+  customerName?: string;
+  status: ProjectStatus;
+};
+
+export async function updateProject(id: number, input: UpdateProjectInput): Promise<Project> {
+  const { data } = await apiClient.put<Project>(`/api/projects/${id}`, input);
+  return data;
+}
+
 // Передача проєкту іншому менеджеру (ADMIN/HEAD_MANAGER).
 export async function changeProjectManager(id: number, managerUserId: number): Promise<Project> {
   const { data } = await apiClient.patch<Project>(`/api/projects/${id}/manager`, { managerUserId });

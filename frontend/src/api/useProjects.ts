@@ -3,9 +3,11 @@ import {
   listProjects,
   getProject,
   createProject,
+  updateProject,
   changeProjectManager,
   getProjectMetrics,
   type CreateProjectInput,
+  type UpdateProjectInput,
 } from "./projects";
 
 const PROJECTS_KEY = ["projects"] as const;
@@ -37,6 +39,17 @@ export function useCreateProject() {
     mutationFn: (input: CreateProjectInput) => createProject(input),
     onSuccess: () => {
       // після створення оновлюємо список
+      qc.invalidateQueries({ queryKey: PROJECTS_KEY });
+    },
+  });
+}
+
+export function useUpdateProject(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateProjectInput) => updateProject(id, input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["project", id] });
       qc.invalidateQueries({ queryKey: PROJECTS_KEY });
     },
   });

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useProject, useChangeManager } from "../api/useProjects";
+import { useProject, useChangeManager, useUpdateProject } from "../api/useProjects";
 import { useManagerCandidates } from "../api/useUsers";
 import { useAuth } from "../auth/AuthContext";
 import { useStages, useCreateStage } from "../api/useStages";
@@ -20,15 +20,26 @@ export function ProjectDetailPage() {
 
   const { user } = useAuth();
   const canManage = user?.role === "ADMIN" || user?.role === "HEAD_MANAGER";
+  const canEdit = canManage || user?.role === "MANAGER";
 
   const projectQuery = useProject(projectId);
   const stagesQuery = useStages(projectId);
   const createStage = useCreateStage(projectId);
   const managersQuery = useManagerCandidates(canManage);
   const changeManager = useChangeManager(projectId);
+  const updateProject = useUpdateProject(projectId);
 
   const [selectedManager, setSelectedManager] = useState("");
   const [managerMsg, setManagerMsg] = useState<string | null>(null);
+
+  // Модалка налаштувань проєкту
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pName, setPName] = useState("");
+  const [pAddress, setPAddress] = useState("");
+  const [pCustomer, setPCustomer] = useState("");
+  const [pStatus, setPStatus] = useState<ProjectStatus>("PLANNED");
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
 
   // Фільтр дошки задач за стейджем (плитки): усі / без стейджа / конкретний стейдж.
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
@@ -69,6 +80,35 @@ export function ProjectDetailPage() {
       setStageOpen(false);
     } catch (err) {
       setStageError(getApiErrorMessage(err, "Failed to add stage"));
+    }
+  }
+
+  function openSettings() {
+    if (!project) return;
+    setPName(project.name);
+    setPAddress(project.address ?? "");
+    setPCustomer(project.customerName ?? "");
+    setPStatus(project.status);
+    setSettingsError(null);
+    setSettingsMsg(null);
+    setManagerMsg(null);
+    setSettingsOpen(true);
+  }
+
+  async function handleUpdateProject(e: FormEvent) {
+    e.preventDefault();
+    setSettingsError(null);
+    setSettingsMsg(null);
+    try {
+      await updateProject.mutateAsync({
+        name: pName,
+        address: pAddress || undefined,
+        customerName: pCustomer || undefined,
+        status: pStatus,
+      });
+      setSettingsMsg("Project updated.");
+    } catch (err) {
+      setSettingsError(getApiErrorMessage(err, "Failed to update project"));
     }
   }
 
@@ -117,41 +157,110 @@ export function ProjectDetailPage() {
       </nav>
 
       <div className="page-header">
-        <h1>{project.name}</h1>
-        <span className="badge">{STATUS_LABELS[project.status]}</span>
+        <div className="project-title">
+          <h1>{project.name}</h1>
+          <span className="badge">{STATUS_LABELS[project.status]}</span>
+        </div>
+        {canEdit && (
+          <button type="button" className="button-secondary" onClick={openSettings}>
+            ⚙ Project settings
+          </button>
+        )}
       </div>
 
       <section className="card">
-        <dl className="detail-grid">
-          <div><dt>Address</dt><dd>{project.address ?? "—"}</dd></div>
-          <div><dt>Customer</dt><dd>{project.customerName ?? "—"}</dd></div>
-          <div><dt>Manager</dt><dd>{managerName}</dd></div>
-          <div><dt>Created</dt><dd>{new Date(project.createdAt).toLocaleDateString()}</dd></div>
-        </dl>
+        <div className="info-row">
+          <div className="info-item">
+            <span className="info-icon">👥</span>
+            <div>
+              <div className="info-label">Customer</div>
+              <div className="info-value">{project.customerName ?? "—"}</div>
+            </div>
+          </div>
+          <div className="info-item">
+            <span className="info-icon">📍</span>
+            <div>
+              <div className="info-label">Address</div>
+              <div className="info-value">{project.address ?? "—"}</div>
+            </div>
+          </div>
+          <div className="info-item">
+            <span className="info-icon">👤</span>
+            <div>
+              <div className="info-label">Manager</div>
+              <div className="info-value">{managerName}</div>
+            </div>
+          </div>
+          <div className="info-item">
+            <span className="info-icon">📅</span>
+            <div>
+              <div className="info-label">Created</div>
+              <div className="info-value">{new Date(project.createdAt).toLocaleDateString()}</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Project settings">
+        <form onSubmit={handleUpdateProject} className="form">
+          <label>
+            Name
+            <input value={pName} onChange={(e) => setPName(e.target.value)} required autoFocus />
+          </label>
+          <label>
+            Address
+            <input value={pAddress} onChange={(e) => setPAddress(e.target.value)} />
+          </label>
+          <label>
+            Customer
+            <input value={pCustomer} onChange={(e) => setPCustomer(e.target.value)} />
+          </label>
+          <label>
+            Status
+            <select value={pStatus} onChange={(e) => setPStatus(e.target.value as ProjectStatus)}>
+              {PROJECT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {settingsError && <p className="form-error">{settingsError}</p>}
+          <div className="form-actions">
+            <button type="submit" disabled={updateProject.isPending}>
+              {updateProject.isPending ? "Saving…" : "Save changes"}
+            </button>
+            {settingsMsg && <span className="muted" style={{ alignSelf: "center" }}>{settingsMsg}</span>}
+          </div>
+        </form>
 
         {canManage && (
-          <form onSubmit={handleChangeManager} className="form form-inline" style={{ marginTop: "1rem" }}>
-            <label>
-              Manager
-              <select
-                value={selectedManager || String(project.managerUserId)}
-                onChange={(e) => setSelectedManager(e.target.value)}
-                className="inline-select"
-              >
-                {managersQuery.data?.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.fullName}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" disabled={changeManager.isPending}>
-              {changeManager.isPending ? "Transferring…" : "Change manager"}
-            </button>
-            {managerMsg && <span className="muted" style={{ alignSelf: "center" }}>{managerMsg}</span>}
-          </form>
+          <>
+            <hr className="modal-divider" />
+            <h3 className="settings-subhead">Manager</h3>
+            <form onSubmit={handleChangeManager} className="form form-inline">
+              <label>
+                Manager
+                <select
+                  value={selectedManager || String(project.managerUserId)}
+                  onChange={(e) => setSelectedManager(e.target.value)}
+                  className="inline-select"
+                >
+                  {managersQuery.data?.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.fullName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" disabled={changeManager.isPending}>
+                {changeManager.isPending ? "Transferring…" : "Change manager"}
+              </button>
+              {managerMsg && <span className="muted" style={{ alignSelf: "center" }}>{managerMsg}</span>}
+            </form>
+          </>
         )}
-      </section>
+      </Modal>
 
       <h2>Stages</h2>
 
