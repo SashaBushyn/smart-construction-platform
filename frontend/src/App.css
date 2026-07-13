@@ -851,6 +851,55 @@
   font-size: 0.85rem;
 }
 
+/* Учасники проєкту (Team) */
+.member-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.member-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.member-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand) 25%, var(--surface));
+  color: var(--brand-strong);
+  font-weight: 700;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.member-name {
+  font-weight: 500;
+}
+
+.member-role {
+  font-size: 0.75rem;
+}
+
+.member-remove {
+  margin-left: auto;
+}
+
+.member-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
 /* Панель фільтрів дошки задач */
 .board-toolbar {
   display: flex;

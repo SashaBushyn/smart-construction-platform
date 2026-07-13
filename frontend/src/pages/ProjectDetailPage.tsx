@@ -12,6 +12,7 @@ import { Modal } from "../components/Modal";
 import { StageTiles } from "../components/StageTiles";
 import { TaskBoard } from "../components/TaskBoard";
 import { ProjectOverview } from "../components/ProjectOverview";
+import { MembersSection } from "../components/MembersSection";
 import { DocumentsSection } from "../components/DocumentsSection";
 
 export function ProjectDetailPage() {
@@ -147,6 +148,10 @@ export function ProjectDetailPage() {
       </div>
     );
   }
+
+  // Керувати учасниками можуть ADMIN/HEAD_MANAGER або MANAGER-власник проєкту.
+  const canManageMembers =
+    canManage || (user?.role === "MANAGER" && project.managerUserId === user?.userId);
 
   return (
     <div className="page">
@@ -325,6 +330,9 @@ export function ProjectDetailPage() {
         <TaskBoard projectId={projectId} stages={stages} stageFilter={stageFilter} />
         <ProjectOverview projectId={projectId} />
       </div>
+
+      <h2 style={{ marginTop: "2rem" }}>Team</h2>
+      <MembersSection projectId={projectId} canManage={canManageMembers} />
 
       <h2 style={{ marginTop: "2rem" }}>Documents</h2>
       <DocumentsSection projectId={projectId} />
