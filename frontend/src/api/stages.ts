@@ -4,6 +4,9 @@ import type { ProjectStatus } from "./projects";
 // Етапи повторно використовують той самий набір статусів, що й проєкти
 export type StageStatus = ProjectStatus;
 
+// Фільтр дошки задач за стейджем: усі / без стейджа / конкретний стейдж (id).
+export type StageFilter = number | "all" | "none";
+
 export type Stage = {
   id: number;
   projectId: number;

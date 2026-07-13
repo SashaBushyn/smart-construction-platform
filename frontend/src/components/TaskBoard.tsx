@@ -12,6 +12,7 @@ import {
   type TaskStatus,
   type TaskPriority,
 } from "../api/tasks";
+import type { Stage, StageFilter } from "../api/stages";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "./Modal";
 
@@ -32,7 +33,15 @@ const NEXT_MOVES: Record<TaskStatus, { to: TaskStatus; label: string }[]> = {
   DONE: [],
 };
 
-export function TaskBoard({ projectId }: { projectId: number }) {
+export function TaskBoard({
+  projectId,
+  stages,
+  stageFilter,
+}: {
+  projectId: number;
+  stages: Stage[];
+  stageFilter: StageFilter;
+}) {
   const tasksQuery = useProjectTasks(projectId);
   const createTask = useCreateTask(projectId);
   const updateStatus = useUpdateTaskStatus(projectId);
@@ -43,9 +52,27 @@ export function TaskBoard({ projectId }: { projectId: number }) {
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
   const [assignee, setAssignee] = useState("");
+  const [taskStage, setTaskStage] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const tasks = tasksQuery.data ?? [];
+  const allTasks = tasksQuery.data ?? [];
+  // Фільтр за обраною плиткою стейджа
+  const tasks =
+    stageFilter === "all"
+      ? allTasks
+      : stageFilter === "none"
+        ? allTasks.filter((t) => t.stageId == null)
+        : allTasks.filter((t) => t.stageId === stageFilter);
+
+  const stageName = (id: number | null) =>
+    id == null ? null : (stages.find((s) => s.id === id)?.name ?? null);
+
+  function openModal() {
+    // Якщо дошка відфільтрована за конкретним стейджем - підставляємо його в форму.
+    setTaskStage(typeof stageFilter === "number" ? String(stageFilter) : "");
+    setFormError(null);
+    setOpen(true);
+  }
 
   function closeModal() {
     setOpen(false);
@@ -58,6 +85,7 @@ export function TaskBoard({ projectId }: { projectId: number }) {
     try {
       await createTask.mutateAsync({
         projectId,
+        stageId: taskStage ? Number(taskStage) : null,
         title,
         priority,
         assigneeUserId: assignee ? Number(assignee) : null,
@@ -65,6 +93,7 @@ export function TaskBoard({ projectId }: { projectId: number }) {
       setTitle("");
       setPriority("MEDIUM");
       setAssignee("");
+      setTaskStage("");
       setOpen(false);
     } catch (err) {
       setFormError(getApiErrorMessage(err, "Failed to create task"));
@@ -82,8 +111,15 @@ export function TaskBoard({ projectId }: { projectId: number }) {
   return (
     <div>
       <div className="page-header">
-        <span />
-        <button type="button" className="button-primary" onClick={() => setOpen(true)}>
+        <span className="muted">
+          Showing:{" "}
+          {stageFilter === "all"
+            ? "All tasks"
+            : stageFilter === "none"
+              ? "General (no stage)"
+              : (stages.find((s) => s.id === stageFilter)?.name ?? "Stage")}
+        </span>
+        <button type="button" className="button-primary" onClick={openModal}>
           Add task
         </button>
       </div>
@@ -93,6 +129,17 @@ export function TaskBoard({ projectId }: { projectId: number }) {
           <label>
             Title
             <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
+          </label>
+          <label>
+            Stage
+            <select value={taskStage} onChange={(e) => setTaskStage(e.target.value)}>
+              <option value="">No stage</option>
+              {stages.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Priority
@@ -142,6 +189,9 @@ export function TaskBoard({ projectId }: { projectId: number }) {
                     <span className={`priority priority-${task.priority.toLowerCase()}`}>
                       {task.priority}
                     </span>
+                    {stageName(task.stageId) && (
+                      <span className="stage-badge">{stageName(task.stageId)}</span>
+                    )}
                     <span className="muted">
                       {task.assigneeUserId ? `#${task.assigneeUserId}` : "unassigned"}
                     </span>

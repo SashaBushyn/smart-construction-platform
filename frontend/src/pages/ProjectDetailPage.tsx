@@ -3,12 +3,13 @@ import { useParams, Link } from "react-router-dom";
 import { useProject, useChangeManager } from "../api/useProjects";
 import { useManagerCandidates } from "../api/useUsers";
 import { useAuth } from "../auth/AuthContext";
-import { useStages, useCreateStage, useUpdateStage, useDeleteStage } from "../api/useStages";
+import { useStages, useCreateStage } from "../api/useStages";
 import { PROJECT_STATUSES, type ProjectStatus } from "../api/projects";
-import type { Stage } from "../api/stages";
+import type { StageFilter } from "../api/stages";
 import { STATUS_LABELS } from "../lib/statusLabels";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "../components/Modal";
+import { StageTiles } from "../components/StageTiles";
 import { TaskBoard } from "../components/TaskBoard";
 import { DocumentsSection } from "../components/DocumentsSection";
 
@@ -22,13 +23,14 @@ export function ProjectDetailPage() {
   const projectQuery = useProject(projectId);
   const stagesQuery = useStages(projectId);
   const createStage = useCreateStage(projectId);
-  const updateStage = useUpdateStage(projectId);
-  const deleteStage = useDeleteStage(projectId);
   const managersQuery = useManagerCandidates(canManage);
   const changeManager = useChangeManager(projectId);
 
   const [selectedManager, setSelectedManager] = useState("");
   const [managerMsg, setManagerMsg] = useState<string | null>(null);
+
+  // Фільтр дошки задач за стейджем (плитки): усі / без стейджа / конкретний стейдж.
+  const [stageFilter, setStageFilter] = useState<StageFilter>("all");
 
   // Модалка створення стейджа
   const [stageOpen, setStageOpen] = useState(false);
@@ -67,21 +69,6 @@ export function ProjectDetailPage() {
     } catch (err) {
       setStageError(getApiErrorMessage(err, "Failed to add stage"));
     }
-  }
-
-  function handleStatusChange(stage: Stage, newStatus: ProjectStatus) {
-    updateStage.mutate({
-      stageId: stage.id,
-      input: {
-        name: stage.name,
-        stageOrder: stage.stageOrder,
-        status: newStatus,
-        plannedStartDate: stage.plannedStartDate,
-        plannedEndDate: stage.plannedEndDate,
-        actualStartDate: stage.actualStartDate,
-        actualEndDate: stage.actualEndDate,
-      },
-    });
   }
 
   async function handleChangeManager(e: FormEvent) {
@@ -165,12 +152,7 @@ export function ProjectDetailPage() {
         )}
       </section>
 
-      <div className="page-header">
-        <h2>Stages</h2>
-        <button type="button" className="button-primary" onClick={() => setStageOpen(true)}>
-          Add stage
-        </button>
-      </div>
+      <h2>Stages</h2>
 
       <Modal open={stageOpen} onClose={closeStageModal} title="Add stage">
         <form onSubmit={handleAddStage} className="form">
@@ -218,58 +200,18 @@ export function ProjectDetailPage() {
       </Modal>
 
       {stagesQuery.isLoading && <p className="muted">Loading stages…</p>}
-      {!stagesQuery.isLoading && stages.length === 0 && (
-        <p className="muted">No stages yet. Add the first one.</p>
-      )}
-      {stages.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Name</th>
-              <th>Planned start</th>
-              <th>Planned end</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {stages.map((s) => (
-              <tr key={s.id}>
-                <td>{s.stageOrder}</td>
-                <td>{s.name}</td>
-                <td>{s.plannedStartDate ?? "—"}</td>
-                <td>{s.plannedEndDate ?? "—"}</td>
-                <td>
-                  <select
-                    value={s.status}
-                    onChange={(e) => handleStatusChange(s, e.target.value as ProjectStatus)}
-                    className="inline-select"
-                  >
-                    {PROJECT_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {STATUS_LABELS[st]}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="link-button danger"
-                    onClick={() => deleteStage.mutate(s.id)}
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {!stagesQuery.isLoading && (
+        <StageTiles
+          projectId={projectId}
+          stages={stages}
+          selected={stageFilter}
+          onSelect={setStageFilter}
+          onAddStage={() => setStageOpen(true)}
+        />
       )}
 
       <h2 style={{ marginTop: "2rem" }}>Task board</h2>
-      <TaskBoard projectId={projectId} />
+      <TaskBoard projectId={projectId} stages={stages} stageFilter={stageFilter} />
 
       <h2 style={{ marginTop: "2rem" }}>Documents</h2>
       <DocumentsSection projectId={projectId} />
