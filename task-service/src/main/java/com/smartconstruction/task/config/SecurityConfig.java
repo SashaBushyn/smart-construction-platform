@@ -28,6 +28,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tasks/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .requestMatchers(HttpMethod.PUT, "/api/tasks/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        // Зміну статусу дозволено й WORKER (сервіс перевіряє, що це його задача)
+                        .requestMatchers(HttpMethod.PATCH, "/api/tasks/*/status").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER", "WORKER")
                         .requestMatchers(HttpMethod.PATCH, "/api/tasks/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .requestMatchers(HttpMethod.DELETE, "/api/tasks/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .anyRequest().authenticated()

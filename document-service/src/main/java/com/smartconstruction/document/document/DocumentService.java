@@ -1,6 +1,9 @@
 package com.smartconstruction.document.document;
 
+import com.smartconstruction.document.client.ProjectServiceClient;
 import com.smartconstruction.document.storage.MinioStorageService;
+import com.smartconstruction.security.AuthenticatedUser;
+import com.smartconstruction.security.Role;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,14 +18,24 @@ public class DocumentService {
 
     private final DocumentRepository documentRepository;
     private final MinioStorageService storageService;
+    private final ProjectServiceClient projectServiceClient;
 
-    public DocumentService(DocumentRepository documentRepository, MinioStorageService storageService) {
+    public DocumentService(DocumentRepository documentRepository,
+                           MinioStorageService storageService,
+                           ProjectServiceClient projectServiceClient) {
         this.documentRepository = documentRepository;
         this.storageService = storageService;
+        this.projectServiceClient = projectServiceClient;
     }
 
     @Transactional
-    public DocumentResponse upload(Long projectId, Long taskId, Long uploadedBy, MultipartFile file) {
+    public DocumentResponse upload(Long projectId, Long taskId, AuthenticatedUser currentUser, MultipartFile file) {
+        // WORKER може вантажити лише в проєкти, де він учасник (менеджери - будь-куди)
+        if (currentUser.role() == Role.WORKER
+                && !projectServiceClient.isMember(projectId, currentUser.userId())) {
+            throw new DocumentForbiddenException("You can only upload to projects you are a member of");
+        }
+        Long uploadedBy = currentUser.userId();
         String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "file";
         // структурований ключ: project/{id}/{uuid}-{ім'я} - унікальний (UUID) і людиночитний
         String storageKey = "project/" + projectId + "/" + UUID.randomUUID() + "-" + originalName;

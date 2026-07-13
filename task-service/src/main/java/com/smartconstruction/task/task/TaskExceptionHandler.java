@@ -43,6 +43,16 @@ public class TaskExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(TaskForbiddenException.class)
+    public ResponseEntity<Map<String, Object>> handleForbidden(TaskForbiddenException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", HttpStatus.FORBIDDEN.value(),
+                "error", "Forbidden",
+                "message", ex.getMessage()
+        ));
+    }
+
     @ExceptionHandler(InvalidStatusTransitionException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidStatusTransition(InvalidStatusTransitionException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(

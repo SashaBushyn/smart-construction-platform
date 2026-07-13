@@ -1,8 +1,10 @@
 package com.smartconstruction.task.task;
 
+import com.smartconstruction.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -49,9 +51,10 @@ public class TaskController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<TaskResponse> updateStatus(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateTaskStatusRequest request
+            @Valid @RequestBody UpdateTaskStatusRequest request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
-        return ResponseEntity.ok(taskService.updateStatus(id, request));
+        return ResponseEntity.ok(taskService.updateStatus(id, request, currentUser));
     }
 
     @PatchMapping("/{id}/assign")

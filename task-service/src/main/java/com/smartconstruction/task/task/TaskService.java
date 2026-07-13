@@ -1,5 +1,7 @@
 package com.smartconstruction.task.task;
 
+import com.smartconstruction.security.AuthenticatedUser;
+import com.smartconstruction.security.Role;
 import com.smartconstruction.task.client.ProjectServiceClient;
 import com.smartconstruction.task.event.TaskEventPublisher;
 import com.smartconstruction.task.event.TaskStatusChangedEvent;
@@ -76,8 +78,13 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponse updateStatus(Long id, UpdateTaskStatusRequest request) {
+    public TaskResponse updateStatus(Long id, UpdateTaskStatusRequest request, AuthenticatedUser currentUser) {
         Task task = findOrThrow(id);
+        // WORKER може міняти статус лише задач, призначених на нього
+        if (currentUser.role() == Role.WORKER
+                && !currentUser.userId().equals(task.getAssigneeUserId())) {
+            throw new TaskForbiddenException("You can only update the status of tasks assigned to you");
+        }
         TaskStatus oldStatus = task.getStatus();
         if (!oldStatus.canTransitionTo(request.status())) {
             throw new InvalidStatusTransitionException(oldStatus, request.status());

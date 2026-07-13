@@ -45,7 +45,7 @@ public class DocumentController {
             @RequestParam(value = "taskId", required = false) Long taskId,
             @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
-        DocumentResponse response = documentService.upload(projectId, taskId, currentUser.userId(), file);
+        DocumentResponse response = documentService.upload(projectId, taskId, currentUser, file);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

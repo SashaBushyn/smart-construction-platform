@@ -25,9 +25,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // /error - permitAll (той самий 401-vs-403 патерн, що й в інших сервісах)
                         .requestMatchers("/actuator/**", "/error").permitAll()
-                        // завантаження файлів - лише ADMIN/FOREMAN; читання/скачування -
+                        // завантаження: менеджери будь-куди; WORKER теж дозволено на рівні ролі,
+                        // але сервіс перевіряє, що він учасник проєкту. Читання/скачування -
                         // будь-який автентифікований (напр. замовник дивиться акти)
-                        .requestMatchers(HttpMethod.POST, "/api/documents/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER", "WORKER")
                         .requestMatchers(HttpMethod.DELETE, "/api/documents/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .anyRequest().authenticated()
                 )
