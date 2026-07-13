@@ -3,9 +3,9 @@ import { useParams, Link } from "react-router-dom";
 import { useProject, useChangeManager, useUpdateProject } from "../api/useProjects";
 import { useManagerCandidates } from "../api/useUsers";
 import { useAuth } from "../auth/AuthContext";
-import { useStages, useCreateStage } from "../api/useStages";
+import { useStages, useCreateStage, useUpdateStage, useDeleteStage } from "../api/useStages";
 import { PROJECT_STATUSES, type ProjectStatus } from "../api/projects";
-import type { StageFilter } from "../api/stages";
+import type { Stage, StageFilter } from "../api/stages";
 import { STATUS_LABELS } from "../lib/statusLabels";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "../components/Modal";
@@ -26,6 +26,8 @@ export function ProjectDetailPage() {
   const projectQuery = useProject(projectId);
   const stagesQuery = useStages(projectId);
   const createStage = useCreateStage(projectId);
+  const updateStage = useUpdateStage(projectId);
+  const deleteStage = useDeleteStage(projectId);
   const managersQuery = useManagerCandidates(canManage);
   const changeManager = useChangeManager(projectId);
   const updateProject = useUpdateProject(projectId);
@@ -45,8 +47,9 @@ export function ProjectDetailPage() {
   // Фільтр дошки задач за стейджем (плитки): усі / без стейджа / конкретний стейдж.
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
 
-  // Модалка створення стейджа
+  // Модалка створення/редагування стейджа (editingStage=null → створення)
   const [stageOpen, setStageOpen] = useState(false);
+  const [editingStage, setEditingStage] = useState<Stage | null>(null);
   const [stageName, setStageName] = useState("");
   const [stageOrder, setStageOrder] = useState("");
   const [stageStatus, setStageStatus] = useState<ProjectStatus>("PLANNED");
@@ -57,30 +60,60 @@ export function ProjectDetailPage() {
   const project = projectQuery.data;
   const stages = stagesQuery.data ?? [];
 
+  function openCreateStage() {
+    setEditingStage(null);
+    setStageName("");
+    setStageOrder("");
+    setStageStatus("PLANNED");
+    setStageStart("");
+    setStageEnd("");
+    setStageError(null);
+    setStageOpen(true);
+  }
+
+  function openEditStage(stage: Stage) {
+    setEditingStage(stage);
+    setStageName(stage.name);
+    setStageOrder(String(stage.stageOrder));
+    setStageStatus(stage.status);
+    setStageStart(stage.plannedStartDate ?? "");
+    setStageEnd(stage.plannedEndDate ?? "");
+    setStageError(null);
+    setStageOpen(true);
+  }
+
   function closeStageModal() {
     setStageOpen(false);
     setStageError(null);
   }
 
-  async function handleAddStage(e: FormEvent) {
+  async function handleStageSubmit(e: FormEvent) {
     e.preventDefault();
     setStageError(null);
+    const input = {
+      name: stageName,
+      stageOrder: Number(stageOrder),
+      status: stageStatus,
+      plannedStartDate: stageStart || null,
+      plannedEndDate: stageEnd || null,
+    };
     try {
-      await createStage.mutateAsync({
-        name: stageName,
-        stageOrder: Number(stageOrder),
-        status: stageStatus,
-        plannedStartDate: stageStart || null,
-        plannedEndDate: stageEnd || null,
-      });
-      setStageName("");
-      setStageOrder("");
-      setStageStatus("PLANNED");
-      setStageStart("");
-      setStageEnd("");
+      if (editingStage) {
+        // Зберігаємо наявні фактичні дати, редагуємо лише планові поля
+        await updateStage.mutateAsync({
+          stageId: editingStage.id,
+          input: {
+            ...input,
+            actualStartDate: editingStage.actualStartDate,
+            actualEndDate: editingStage.actualEndDate,
+          },
+        });
+      } else {
+        await createStage.mutateAsync(input);
+      }
       setStageOpen(false);
     } catch (err) {
-      setStageError(getApiErrorMessage(err, "Failed to add stage"));
+      setStageError(getApiErrorMessage(err, "Failed to save stage"));
     }
   }
 
@@ -269,8 +302,8 @@ export function ProjectDetailPage() {
 
       <h2>Stages</h2>
 
-      <Modal open={stageOpen} onClose={closeStageModal} title="Add stage">
-        <form onSubmit={handleAddStage} className="form">
+      <Modal open={stageOpen} onClose={closeStageModal} title={editingStage ? "Edit stage" : "Add stage"}>
+        <form onSubmit={handleStageSubmit} className="form">
           <label>
             Name
             <input value={stageName} onChange={(e) => setStageName(e.target.value)} required autoFocus />
@@ -304,8 +337,14 @@ export function ProjectDetailPage() {
           </label>
           {stageError && <p className="form-error">{stageError}</p>}
           <div className="form-actions">
-            <button type="submit" disabled={createStage.isPending}>
-              {createStage.isPending ? "Adding…" : "Add stage"}
+            <button type="submit" disabled={createStage.isPending || updateStage.isPending}>
+              {editingStage
+                ? updateStage.isPending
+                  ? "Saving…"
+                  : "Save changes"
+                : createStage.isPending
+                  ? "Adding…"
+                  : "Add stage"}
             </button>
             <button type="button" className="button-secondary" onClick={closeStageModal}>
               Cancel
@@ -320,8 +359,11 @@ export function ProjectDetailPage() {
           projectId={projectId}
           stages={stages}
           selected={stageFilter}
+          canManage={canEdit}
           onSelect={setStageFilter}
-          onAddStage={() => setStageOpen(true)}
+          onAddStage={openCreateStage}
+          onEditStage={openEditStage}
+          onDeleteStage={(stageId) => deleteStage.mutate(stageId)}
         />
       )}
 

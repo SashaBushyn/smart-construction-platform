@@ -978,6 +978,70 @@
   font-size: 0.95rem;
 }
 
+.stage-tile-name-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+/* Меню дій стейджа (⋯) */
+.stage-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.stage-menu-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.1rem 0.3rem;
+  border-radius: 6px;
+}
+
+.stage-menu-btn:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.stage-menu-dropdown {
+  position: absolute;
+  top: 120%;
+  right: 0;
+  z-index: 30;
+  min-width: 120px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  padding: 0.25rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-menu-item {
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.stage-menu-item:hover {
+  background: var(--bg);
+}
+
+.stage-menu-item.danger {
+  color: var(--danger);
+}
+
 .stage-tile-count {
   font-size: 1.6rem;
   font-weight: 700;
