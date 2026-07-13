@@ -515,6 +515,174 @@
   color: var(--text);
 }
 
+/* Розкладка: дошка + панель overview */
+.board-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .board-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.overview {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+}
+
+.overview-title {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+}
+
+.overview-subtitle {
+  margin: 1.25rem 0 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.overview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.overview-stat {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.overview-stat-label {
+  font-size: 0.75rem;
+}
+
+.donut {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  flex: 0 0 auto;
+}
+
+.donut svg {
+  width: 100%;
+  height: 100%;
+}
+
+.donut-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 3.5;
+}
+
+.donut-value {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s;
+}
+
+.donut-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+}
+
+.donut-pct {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.priority-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.priority-bar-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 20px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.priority-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.priority-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.bar-urgent,
+.bar-high {
+  background: var(--danger);
+}
+.bar-medium {
+  background: var(--brand);
+}
+.bar-low {
+  background: #22c55e;
+}
+
+.priority-bar-count {
+  text-align: right;
+  font-weight: 600;
+}
+
+.deadline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.deadline-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.deadline-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deadline-date {
+  color: var(--brand-strong);
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.overview-empty {
+  font-size: 0.85rem;
+}
+
 /* Панель фільтрів дошки задач */
 .board-toolbar {
   display: flex;

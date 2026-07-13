@@ -22,6 +22,12 @@ const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: "DONE", label: "Done" },
 ];
 
+// Парсимо Y-M-D як локальну дату, щоб не було зсуву на день
+function formatDue(d: string): string {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(y, m - 1, day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 // Дозволені переходи (дзеркалять стейт-машину task-service):
 // TODO <-> IN_PROGRESS, IN_PROGRESS -> DONE, DONE термінальний.
 const NEXT_MOVES: Record<TaskStatus, { to: TaskStatus; label: string }[]> = {
@@ -53,6 +59,7 @@ export function TaskBoard({
   const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
   const [assignee, setAssignee] = useState("");
   const [taskStage, setTaskStage] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   // Фільтри дошки
@@ -111,11 +118,13 @@ export function TaskBoard({
         title,
         priority,
         assigneeUserId: assignee ? Number(assignee) : null,
+        dueDate: dueDate || null,
       });
       setTitle("");
       setPriority("MEDIUM");
       setAssignee("");
       setTaskStage("");
+      setDueDate("");
       setOpen(false);
     } catch (err) {
       setFormError(getApiErrorMessage(err, "Failed to create task"));
@@ -181,6 +190,10 @@ export function TaskBoard({
               onChange={(e) => setAssignee(e.target.value)}
               placeholder="optional"
             />
+          </label>
+          <label>
+            Due date
+            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </label>
           {formError && <p className="form-error">{formError}</p>}
           <div className="form-actions">
@@ -255,6 +268,7 @@ export function TaskBoard({
                     <span className="muted">
                       {task.assigneeUserId ? `#${task.assigneeUserId}` : "unassigned"}
                     </span>
+                    {task.dueDate && <span className="task-due muted">📅 {formatDue(task.dueDate)}</span>}
                   </div>
                   <div className="task-card-actions">
                     {NEXT_MOVES[task.status].map((move) => (

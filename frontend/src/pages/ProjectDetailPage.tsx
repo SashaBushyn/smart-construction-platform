@@ -11,6 +11,7 @@ import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "../components/Modal";
 import { StageTiles } from "../components/StageTiles";
 import { TaskBoard } from "../components/TaskBoard";
+import { ProjectOverview } from "../components/ProjectOverview";
 import { DocumentsSection } from "../components/DocumentsSection";
 
 export function ProjectDetailPage() {
@@ -211,7 +212,10 @@ export function ProjectDetailPage() {
       )}
 
       <h2 style={{ marginTop: "2rem" }}>Task board</h2>
-      <TaskBoard projectId={projectId} stages={stages} stageFilter={stageFilter} />
+      <div className="board-layout">
+        <TaskBoard projectId={projectId} stages={stages} stageFilter={stageFilter} />
+        <ProjectOverview projectId={projectId} />
+      </div>
 
       <h2 style={{ marginTop: "2rem" }}>Documents</h2>
       <DocumentsSection projectId={projectId} />
