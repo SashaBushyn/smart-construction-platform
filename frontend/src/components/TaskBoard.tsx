@@ -13,6 +13,7 @@ import {
   type TaskPriority,
 } from "../api/tasks";
 import type { Stage, StageFilter } from "../api/stages";
+import { useBasicUsers } from "../api/useUsers";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "./Modal";
 
@@ -49,10 +50,15 @@ export function TaskBoard({
   stageFilter: StageFilter;
 }) {
   const tasksQuery = useProjectTasks(projectId);
+  const usersQuery = useBasicUsers();
   const createTask = useCreateTask(projectId);
   const updateStatus = useUpdateTaskStatus(projectId);
   const assignTask = useAssignTask(projectId);
   const deleteTask = useDeleteTask(projectId);
+
+  const users = usersQuery.data ?? [];
+  const userName = (id: number | null) =>
+    id == null ? null : (users.find((u) => u.id === id)?.fullName ?? `#${id}`);
 
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -66,6 +72,7 @@ export function TaskBoard({
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<"ALL" | TaskPriority>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | TaskStatus>("ALL");
+  const [assigneeFilter, setAssigneeFilter] = useState<"ALL" | "NONE" | string>("ALL");
 
   const allTasks = tasksQuery.data ?? [];
   // Фільтр за обраною плиткою стейджа
@@ -76,21 +83,30 @@ export function TaskBoard({
         ? allTasks.filter((t) => t.stageId == null)
         : allTasks.filter((t) => t.stageId === stageFilter);
 
-  // Додаткові фільтри: пошук за назвою, пріоритет, статус
+  // Додаткові фільтри: пошук за назвою, пріоритет, статус, виконавець
   const q = search.trim().toLowerCase();
   const tasks = stageTasks.filter(
     (t) =>
       (q === "" || t.title.toLowerCase().includes(q)) &&
       (priorityFilter === "ALL" || t.priority === priorityFilter) &&
-      (statusFilter === "ALL" || t.status === statusFilter),
+      (statusFilter === "ALL" || t.status === statusFilter) &&
+      (assigneeFilter === "ALL" ||
+        (assigneeFilter === "NONE"
+          ? t.assigneeUserId == null
+          : t.assigneeUserId === Number(assigneeFilter))),
   );
 
-  const filtersActive = q !== "" || priorityFilter !== "ALL" || statusFilter !== "ALL";
+  // Виконавці, присутні в задачах проєкту (для опцій фільтра)
+  const assigneeIds = [...new Set(allTasks.map((t) => t.assigneeUserId).filter((v): v is number => v != null))];
+
+  const filtersActive =
+    q !== "" || priorityFilter !== "ALL" || statusFilter !== "ALL" || assigneeFilter !== "ALL";
 
   function clearFilters() {
     setSearch("");
     setPriorityFilter("ALL");
     setStatusFilter("ALL");
+    setAssigneeFilter("ALL");
   }
 
   const stageName = (id: number | null) =>
@@ -183,13 +199,15 @@ export function TaskBoard({
             </select>
           </label>
           <label>
-            Assignee (user ID)
-            <input
-              type="number"
-              value={assignee}
-              onChange={(e) => setAssignee(e.target.value)}
-              placeholder="optional"
-            />
+            Assignee
+            <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+              <option value="">Unassigned</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.fullName} · {u.role}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Due date
@@ -238,6 +256,19 @@ export function TaskBoard({
             </option>
           ))}
         </select>
+        <select
+          className="inline-select"
+          value={assigneeFilter}
+          onChange={(e) => setAssigneeFilter(e.target.value)}
+        >
+          <option value="ALL">All assignees</option>
+          <option value="NONE">Unassigned</option>
+          {assigneeIds.map((id) => (
+            <option key={id} value={id}>
+              {userName(id)}
+            </option>
+          ))}
+        </select>
         {filtersActive && (
           <button type="button" className="link-button" onClick={clearFilters}>
             Clear filters
@@ -266,7 +297,7 @@ export function TaskBoard({
                       <span className="stage-badge">{stageName(task.stageId)}</span>
                     )}
                     <span className="muted">
-                      {task.assigneeUserId ? `#${task.assigneeUserId}` : "unassigned"}
+                      {task.assigneeUserId ? userName(task.assigneeUserId) : "unassigned"}
                     </span>
                     {task.dueDate && <span className="task-due muted">📅 {formatDue(task.dueDate)}</span>}
                   </div>
