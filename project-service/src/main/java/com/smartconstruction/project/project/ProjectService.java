@@ -1,5 +1,6 @@
 package com.smartconstruction.project.project;
 
+import com.smartconstruction.project.member.ProjectMemberRepository;
 import com.smartconstruction.security.AuthenticatedUser;
 import com.smartconstruction.security.Role;
 import org.springframework.data.domain.Page;
@@ -15,9 +16,12 @@ import java.util.Map;
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
+    private final ProjectMemberRepository projectMemberRepository;
 
-    public ProjectService(ProjectRepository projectRepository) {
+    public ProjectService(ProjectRepository projectRepository,
+                          ProjectMemberRepository projectMemberRepository) {
         this.projectRepository = projectRepository;
+        this.projectMemberRepository = projectMemberRepository;
     }
 
     @Transactional
@@ -51,8 +55,9 @@ public class ProjectService {
         Page<Project> page = switch (currentUser.role()) {
             case ADMIN, HEAD_MANAGER -> projectRepository.findAll(pageable);
             case MANAGER -> projectRepository.findByManagerUserId(currentUser.userId(), pageable);
-            // WORKER бачитиме проєкти через members (Таска 8), CUSTOMER - через customer-лінк (пізніше).
-            case WORKER, CUSTOMER -> Page.empty(pageable);
+            // WORKER бачить проєкти, де він учасник; CUSTOMER - через customer-лінк (пізніше).
+            case WORKER -> projectRepository.findByMemberUserId(currentUser.userId(), pageable);
+            case CUSTOMER -> Page.empty(pageable);
         };
         return page.map(ProjectResponse::from);
     }
@@ -62,7 +67,8 @@ public class ProjectService {
         List<ProjectStatusCount> rows = switch (currentUser.role()) {
             case ADMIN, HEAD_MANAGER -> projectRepository.countGroupedByStatus();
             case MANAGER -> projectRepository.countGroupedByStatusForManager(currentUser.userId());
-            case WORKER, CUSTOMER -> List.of();
+            case WORKER -> projectRepository.countGroupedByStatusForMember(currentUser.userId());
+            case CUSTOMER -> List.of();
         };
 
         // Усі статуси присутні (0 за замовчуванням), стабільний порядок enum.
@@ -84,7 +90,14 @@ public class ProjectService {
         if (role == Role.ADMIN || role == Role.HEAD_MANAGER) {
             return true;
         }
-        return role == Role.MANAGER && project.getManagerUserId().equals(currentUser.userId());
+        if (role == Role.MANAGER) {
+            return project.getManagerUserId().equals(currentUser.userId());
+        }
+        // WORKER бачить проєкт, якщо він його учасник
+        if (role == Role.WORKER) {
+            return projectMemberRepository.existsByProjectIdAndUserId(project.getId(), currentUser.userId());
+        }
+        return false;
     }
 
     @Transactional

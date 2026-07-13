@@ -39,6 +39,14 @@ public class UserAdminController {
         return ResponseEntity.ok(userAdminService.listManagerCandidates());
     }
 
+    // Полегшений довідник користувачів для резолву імен виконавців / вибору учасників.
+    // Доступний будь-якому автентифікованому (перекриває class-level ADMIN-only).
+    @GetMapping("/basic")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<ManagerOptionResponse>> listBasic() {
+        return ResponseEntity.ok(userAdminService.listBasic());
+    }
+
     @PatchMapping("/{id}/role")
     public ResponseEntity<UserSummaryResponse> assignRole(
             @PathVariable Long id,

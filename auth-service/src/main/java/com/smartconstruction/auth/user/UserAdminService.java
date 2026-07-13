@@ -33,6 +33,15 @@ public class UserAdminService {
                 .toList();
     }
 
+    // Полегшений довідник усіх користувачів (id, fullName, role) для резолву імен
+    // виконавців та вибору учасників проєкту. Доступний будь-якому автентифікованому.
+    @Transactional(readOnly = true)
+    public List<ManagerOptionResponse> listBasic() {
+        return userRepository.findAll(Sort.by(Sort.Direction.ASC, "fullName")).stream()
+                .map(ManagerOptionResponse::from)
+                .toList();
+    }
+
     @Transactional
     public UserSummaryResponse assignRole(Long userId, Role role) {
         User user = userRepository.findById(userId)
