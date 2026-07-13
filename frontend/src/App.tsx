@@ -7,7 +7,6 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { NewProjectPage } from "./pages/NewProjectPage";
-import { NewStagePage } from "./pages/NewStagePage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
 import "./App.css";
@@ -48,14 +47,6 @@ function App() {
           element={
             <ProtectedRoute>
               <ProjectDetailPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="projects/:id/stages/new"
-          element={
-            <ProtectedRoute>
-              <NewStagePage />
             </ProtectedRoute>
           }
         />

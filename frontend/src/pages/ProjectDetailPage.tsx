@@ -3,11 +3,12 @@ import { useParams, Link } from "react-router-dom";
 import { useProject, useChangeManager } from "../api/useProjects";
 import { useManagerCandidates } from "../api/useUsers";
 import { useAuth } from "../auth/AuthContext";
-import { useStages, useUpdateStage, useDeleteStage } from "../api/useStages";
+import { useStages, useCreateStage, useUpdateStage, useDeleteStage } from "../api/useStages";
 import { PROJECT_STATUSES, type ProjectStatus } from "../api/projects";
 import type { Stage } from "../api/stages";
 import { STATUS_LABELS } from "../lib/statusLabels";
 import { getApiErrorMessage } from "../lib/errors";
+import { Modal } from "../components/Modal";
 import { TaskBoard } from "../components/TaskBoard";
 import { DocumentsSection } from "../components/DocumentsSection";
 
@@ -20,6 +21,7 @@ export function ProjectDetailPage() {
 
   const projectQuery = useProject(projectId);
   const stagesQuery = useStages(projectId);
+  const createStage = useCreateStage(projectId);
   const updateStage = useUpdateStage(projectId);
   const deleteStage = useDeleteStage(projectId);
   const managersQuery = useManagerCandidates(canManage);
@@ -28,8 +30,44 @@ export function ProjectDetailPage() {
   const [selectedManager, setSelectedManager] = useState("");
   const [managerMsg, setManagerMsg] = useState<string | null>(null);
 
+  // Модалка створення стейджа
+  const [stageOpen, setStageOpen] = useState(false);
+  const [stageName, setStageName] = useState("");
+  const [stageOrder, setStageOrder] = useState("");
+  const [stageStatus, setStageStatus] = useState<ProjectStatus>("PLANNED");
+  const [stageStart, setStageStart] = useState("");
+  const [stageEnd, setStageEnd] = useState("");
+  const [stageError, setStageError] = useState<string | null>(null);
+
   const project = projectQuery.data;
   const stages = stagesQuery.data ?? [];
+
+  function closeStageModal() {
+    setStageOpen(false);
+    setStageError(null);
+  }
+
+  async function handleAddStage(e: FormEvent) {
+    e.preventDefault();
+    setStageError(null);
+    try {
+      await createStage.mutateAsync({
+        name: stageName,
+        stageOrder: Number(stageOrder),
+        status: stageStatus,
+        plannedStartDate: stageStart || null,
+        plannedEndDate: stageEnd || null,
+      });
+      setStageName("");
+      setStageOrder("");
+      setStageStatus("PLANNED");
+      setStageStart("");
+      setStageEnd("");
+      setStageOpen(false);
+    } catch (err) {
+      setStageError(getApiErrorMessage(err, "Failed to add stage"));
+    }
+  }
 
   function handleStatusChange(stage: Stage, newStatus: ProjectStatus) {
     updateStage.mutate({
@@ -129,10 +167,55 @@ export function ProjectDetailPage() {
 
       <div className="page-header">
         <h2>Stages</h2>
-        <Link to={`/projects/${projectId}/stages/new`} className="button-primary">
+        <button type="button" className="button-primary" onClick={() => setStageOpen(true)}>
           Add stage
-        </Link>
+        </button>
       </div>
+
+      <Modal open={stageOpen} onClose={closeStageModal} title="Add stage">
+        <form onSubmit={handleAddStage} className="form">
+          <label>
+            Name
+            <input value={stageName} onChange={(e) => setStageName(e.target.value)} required autoFocus />
+          </label>
+          <label>
+            Order
+            <input
+              type="number"
+              value={stageOrder}
+              onChange={(e) => setStageOrder(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Planned start
+            <input type="date" value={stageStart} onChange={(e) => setStageStart(e.target.value)} />
+          </label>
+          <label>
+            Planned end
+            <input type="date" value={stageEnd} onChange={(e) => setStageEnd(e.target.value)} />
+          </label>
+          <label>
+            Status
+            <select value={stageStatus} onChange={(e) => setStageStatus(e.target.value as ProjectStatus)}>
+              {PROJECT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {stageError && <p className="form-error">{stageError}</p>}
+          <div className="form-actions">
+            <button type="submit" disabled={createStage.isPending}>
+              {createStage.isPending ? "Adding…" : "Add stage"}
+            </button>
+            <button type="button" className="button-secondary" onClick={closeStageModal}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {stagesQuery.isLoading && <p className="muted">Loading stages…</p>}
       {!stagesQuery.isLoading && stages.length === 0 && (
