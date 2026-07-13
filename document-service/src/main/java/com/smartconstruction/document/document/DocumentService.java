@@ -54,6 +54,13 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
+    public List<DocumentResponse> listByTask(Long taskId) {
+        return documentRepository.findByTaskIdOrderByUploadedAtDesc(taskId).stream()
+                .map(DocumentResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public Document getMetadata(Long id) {
         return documentRepository.findById(id).orElseThrow(() -> new DocumentNotFoundException(id));
     }

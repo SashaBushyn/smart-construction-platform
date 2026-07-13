@@ -14,8 +14,10 @@ import {
 } from "../api/tasks";
 import type { Stage, StageFilter } from "../api/stages";
 import { useBasicUsers } from "../api/useUsers";
+import { useProjectDocuments } from "../api/useDocuments";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "./Modal";
+import { TaskPhotos } from "./TaskPhotos";
 
 const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: "TODO", label: "To do" },
@@ -44,13 +46,16 @@ export function TaskBoard({
   projectId,
   stages,
   stageFilter,
+  canUploadPhotos,
 }: {
   projectId: number;
   stages: Stage[];
   stageFilter: StageFilter;
+  canUploadPhotos: boolean;
 }) {
   const tasksQuery = useProjectTasks(projectId);
   const usersQuery = useBasicUsers();
+  const docsQuery = useProjectDocuments(projectId);
   const createTask = useCreateTask(projectId);
   const updateStatus = useUpdateTaskStatus(projectId);
   const assignTask = useAssignTask(projectId);
@@ -59,6 +64,13 @@ export function TaskBoard({
   const users = usersQuery.data ?? [];
   const userName = (id: number | null) =>
     id == null ? null : (users.find((u) => u.id === id)?.fullName ?? `#${id}`);
+
+  // Кількість фото (зображень) на задачу - з документів проєкту
+  const docs = docsQuery.data ?? [];
+  const photoCount = (taskId: number) =>
+    docs.filter((d) => d.taskId === taskId && d.mimeType?.startsWith("image/")).length;
+
+  const [photosTaskId, setPhotosTaskId] = useState<number | null>(null);
 
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -75,6 +87,7 @@ export function TaskBoard({
   const [assigneeFilter, setAssigneeFilter] = useState<"ALL" | "NONE" | string>("ALL");
 
   const allTasks = tasksQuery.data ?? [];
+  const photosTask = allTasks.find((t) => t.id === photosTaskId) ?? null;
   // Фільтр за обраною плиткою стейджа
   const stageTasks =
     stageFilter === "all"
@@ -225,6 +238,16 @@ export function TaskBoard({
         </form>
       </Modal>
 
+      <Modal
+        open={photosTask != null}
+        onClose={() => setPhotosTaskId(null)}
+        title={photosTask ? `Photos · ${photosTask.title}` : "Photos"}
+      >
+        {photosTask && (
+          <TaskPhotos taskId={photosTask.id} projectId={projectId} canUpload={canUploadPhotos} />
+        )}
+      </Modal>
+
       <div className="board-toolbar">
         <input
           className="board-search"
@@ -314,6 +337,13 @@ export function TaskBoard({
                     ))}
                     <button type="button" className="chip-button" onClick={() => handleAssign(task)}>
                       Assign
+                    </button>
+                    <button
+                      type="button"
+                      className="chip-button"
+                      onClick={() => setPhotosTaskId(task.id)}
+                    >
+                      📷 {photoCount(task.id) || "Photos"}
                     </button>
                     <button
                       type="button"

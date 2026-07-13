@@ -369,7 +369,12 @@ export function ProjectDetailPage() {
 
       <h2 style={{ marginTop: "2rem" }}>Task board</h2>
       <div className="board-layout">
-        <TaskBoard projectId={projectId} stages={stages} stageFilter={stageFilter} />
+        <TaskBoard
+          projectId={projectId}
+          stages={stages}
+          stageFilter={stageFilter}
+          canUploadPhotos={canEdit}
+        />
         <ProjectOverview projectId={projectId} />
       </div>
 

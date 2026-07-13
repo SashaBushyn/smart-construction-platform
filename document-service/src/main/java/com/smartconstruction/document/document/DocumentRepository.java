@@ -7,4 +7,6 @@ import java.util.List;
 public interface DocumentRepository extends JpaRepository<Document, Long> {
 
     List<Document> findByProjectIdOrderByUploadedAtDesc(Long projectId);
+
+    List<Document> findByTaskIdOrderByUploadedAtDesc(Long taskId);
 }

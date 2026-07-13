@@ -851,6 +851,56 @@
   font-size: 0.85rem;
 }
 
+/* Фото задач */
+.photo-upload {
+  margin-bottom: 0.75rem;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.photo-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.photo-thumb img,
+.photo-thumb .photo-loading,
+.photo-thumb .photo-file {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.photo-thumb img {
+  cursor: pointer;
+}
+
+.photo-thumb .photo-loading,
+.photo-thumb .photo-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 1.4rem;
+}
+
+.photo-name {
+  font-size: 0.7rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Учасники проєкту (Team) */
 .member-list {
   list-style: none;

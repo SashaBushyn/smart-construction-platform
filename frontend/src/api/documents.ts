@@ -16,6 +16,23 @@ export async function listProjectDocuments(projectId: number): Promise<DocumentM
   return data;
 }
 
+// Документи (фото) конкретної задачі
+export async function listTaskDocuments(taskId: number): Promise<DocumentMeta[]> {
+  const { data } = await apiClient.get<DocumentMeta[]>("/api/documents", {
+    params: { taskId },
+  });
+  return data;
+}
+
+// Тягне вміст файлу як blob і повертає object URL (для <img> прев'ю).
+// Потрібен JWT-заголовок, тож не можна просто підставити URL у src.
+export async function fetchDocumentBlobUrl(id: number): Promise<string> {
+  const { data } = await apiClient.get(`/api/documents/${id}/download`, {
+    responseType: "blob",
+  });
+  return window.URL.createObjectURL(data as Blob);
+}
+
 export async function uploadDocument(
   projectId: number,
   file: File,

@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/documents")
@@ -28,6 +29,13 @@ public class DocumentController {
 
     public DocumentController(DocumentService documentService) {
         this.documentService = documentService;
+    }
+
+    // Документи (фото) конкретної задачі: GET /api/documents?taskId=123.
+    // Під /api/documents/** (маршрут gateway веде сюди), тож не конфліктує з /api/tasks/**.
+    @GetMapping(params = "taskId")
+    public ResponseEntity<List<DocumentResponse>> listByTask(@RequestParam("taskId") Long taskId) {
+        return ResponseEntity.ok(documentService.listByTask(taskId));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
