@@ -515,6 +515,30 @@
   color: var(--text);
 }
 
+/* Панель фільтрів дошки задач */
+.board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.board-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.board-toolbar .inline-select {
+  padding: 0.45rem 0.6rem;
+}
+
 .stage-badge {
   display: inline-block;
   padding: 0.1rem 0.5rem;

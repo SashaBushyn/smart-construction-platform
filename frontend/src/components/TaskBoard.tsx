@@ -55,14 +55,36 @@ export function TaskBoard({
   const [taskStage, setTaskStage] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Фільтри дошки
+  const [search, setSearch] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState<"ALL" | TaskPriority>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | TaskStatus>("ALL");
+
   const allTasks = tasksQuery.data ?? [];
   // Фільтр за обраною плиткою стейджа
-  const tasks =
+  const stageTasks =
     stageFilter === "all"
       ? allTasks
       : stageFilter === "none"
         ? allTasks.filter((t) => t.stageId == null)
         : allTasks.filter((t) => t.stageId === stageFilter);
+
+  // Додаткові фільтри: пошук за назвою, пріоритет, статус
+  const q = search.trim().toLowerCase();
+  const tasks = stageTasks.filter(
+    (t) =>
+      (q === "" || t.title.toLowerCase().includes(q)) &&
+      (priorityFilter === "ALL" || t.priority === priorityFilter) &&
+      (statusFilter === "ALL" || t.status === statusFilter),
+  );
+
+  const filtersActive = q !== "" || priorityFilter !== "ALL" || statusFilter !== "ALL";
+
+  function clearFilters() {
+    setSearch("");
+    setPriorityFilter("ALL");
+    setStatusFilter("ALL");
+  }
 
   const stageName = (id: number | null) =>
     id == null ? null : (stages.find((s) => s.id === id)?.name ?? null);
@@ -171,6 +193,44 @@ export function TaskBoard({
           </div>
         </form>
       </Modal>
+
+      <div className="board-toolbar">
+        <input
+          className="board-search"
+          placeholder="Search tasks…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          className="inline-select"
+          value={priorityFilter}
+          onChange={(e) => setPriorityFilter(e.target.value as "ALL" | TaskPriority)}
+        >
+          <option value="ALL">All priorities</option>
+          {TASK_PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <select
+          className="inline-select"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as "ALL" | TaskStatus)}
+        >
+          <option value="ALL">All statuses</option>
+          {COLUMNS.map((c) => (
+            <option key={c.status} value={c.status}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        {filtersActive && (
+          <button type="button" className="link-button" onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
 
       {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
 
