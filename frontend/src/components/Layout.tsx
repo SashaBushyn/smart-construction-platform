@@ -1,6 +1,19 @@
-import { Outlet, Link, useNavigate } from "react-router-dom";
+import { Outlet, Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { NotificationBell } from "./NotificationBell";
+
+// Ініціали для аватара
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `sidebar-link${isActive ? " active" : ""}`;
 
 export function Layout() {
   const { user, logout } = useAuth();
@@ -11,34 +24,56 @@ export function Layout() {
     navigate("/login", { replace: true });
   }
 
-  return (
-    <div className="app-shell">
-      <header className="app-header">
-        <Link to="/" className="brand">
+  // Неавтентифікований користувач (login/register) - без сайдбара
+  if (!user) {
+    return (
+      <div className="auth-shell">
+        <Link to="/" className="brand auth-brand">
           🏗️ Smart Construction
         </Link>
-        <nav className="app-nav">
-          {user ? (
-            <>
-              <Link to="/dashboard">Dashboard</Link>
-              <Link to="/projects">Projects</Link>
-              {user.role === "ADMIN" && <Link to="/admin/users">Admin</Link>}
-              <NotificationBell />
-              <span className="user-chip">
-                {user.fullName} · {user.role}
-              </span>
-              <button type="button" className="link-button" onClick={handleLogout}>
-                Log out
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login">Sign in</Link>
-              <Link to="/register">Register</Link>
-            </>
+        <main className="auth-main">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link to="/" className="brand sidebar-brand">
+          🏗️ <span>Smart Construction</span>
+        </Link>
+
+        <nav className="sidebar-nav">
+          <NavLink to="/dashboard" className={navLinkClass}>
+            <span className="sidebar-icon">🏠</span> Dashboard
+          </NavLink>
+          <NavLink to="/projects" className={navLinkClass}>
+            <span className="sidebar-icon">📁</span> Projects
+          </NavLink>
+          {user.role === "ADMIN" && (
+            <NavLink to="/admin/users" className={navLinkClass}>
+              <span className="sidebar-icon">🛡️</span> Admin
+            </NavLink>
           )}
         </nav>
-      </header>
+
+        <div className="sidebar-footer">
+          <NotificationBell />
+          <div className="sidebar-user">
+            <div className="sidebar-avatar">{initialsOf(user.fullName)}</div>
+            <div className="sidebar-user-meta">
+              <div className="sidebar-user-name">{user.fullName}</div>
+              <div className="sidebar-user-role muted">{user.role}</div>
+            </div>
+          </div>
+          <button type="button" className="link-button" onClick={handleLogout}>
+            Log out
+          </button>
+        </div>
+      </aside>
+
       <main className="app-main">
         <Outlet />
       </main>
