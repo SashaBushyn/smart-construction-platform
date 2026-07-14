@@ -10,6 +10,7 @@ public record ProjectResponse(
         ProjectStatus status,
         Long createdBy,
         Long managerUserId,
+        Long companyId,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -22,6 +23,7 @@ public record ProjectResponse(
                 project.getStatus(),
                 project.getCreatedBy(),
                 project.getManagerUserId(),
+                project.getCompanyId(),
                 project.getCreatedAt(),
                 project.getUpdatedAt()
         );

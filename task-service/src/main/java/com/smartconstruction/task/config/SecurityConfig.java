@@ -30,6 +30,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/tasks/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         // Зміну статусу дозволено й WORKER (сервіс перевіряє, що це його задача)
                         .requestMatchers(HttpMethod.PATCH, "/api/tasks/*/status").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER", "WORKER")
+                        // WORKER може забрати незайняту задачу на себе; сервіс перевіряє умови.
+                        .requestMatchers(HttpMethod.PATCH, "/api/tasks/*/assign").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER", "WORKER")
                         .requestMatchers(HttpMethod.PATCH, "/api/tasks/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .requestMatchers(HttpMethod.DELETE, "/api/tasks/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .anyRequest().authenticated()

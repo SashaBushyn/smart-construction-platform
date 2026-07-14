@@ -62,6 +62,7 @@ export function TaskBoard({
   const deleteTask = useDeleteTask(projectId);
 
   const users = usersQuery.data ?? [];
+  const workerUsers = users.filter((u) => u.role === "WORKER");
   const userName = (id: number | null) =>
     id == null ? null : (users.find((u) => u.id === id)?.fullName ?? `#${id}`);
 
@@ -160,11 +161,7 @@ export function TaskBoard({
     }
   }
 
-  function handleAssign(task: Task) {
-    const input = window.prompt("Assign to user ID:", task.assigneeUserId?.toString() ?? "");
-    if (input === null) return;
-    const userId = Number(input);
-    if (!Number.isFinite(userId) || userId <= 0) return;
+  function handleAssign(task: Task, userId: number) {
     assignTask.mutate({ taskId: task.id, assigneeUserId: userId });
   }
 
@@ -215,9 +212,9 @@ export function TaskBoard({
             Assignee
             <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
               <option value="">Unassigned</option>
-              {users.map((u) => (
+              {workerUsers.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.fullName} · {u.role}
+                  {u.fullName}
                 </option>
               ))}
             </select>
@@ -335,9 +332,25 @@ export function TaskBoard({
                         {move.label}
                       </button>
                     ))}
-                    <button type="button" className="chip-button" onClick={() => handleAssign(task)}>
-                      Assign
-                    </button>
+                    <select
+                      className="inline-select task-assignee-select"
+                      value={
+                        workerUsers.some((u) => u.id === task.assigneeUserId)
+                          ? String(task.assigneeUserId)
+                          : ""
+                      }
+                      onChange={(e) => {
+                        if (e.target.value) handleAssign(task, Number(e.target.value));
+                      }}
+                      disabled={assignTask.isPending}
+                    >
+                      <option value="">Assign worker…</option>
+                      {workerUsers.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.fullName}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       className="chip-button"

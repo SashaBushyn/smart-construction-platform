@@ -60,9 +60,10 @@ public class TaskController {
     @PatchMapping("/{id}/assign")
     public ResponseEntity<TaskResponse> assign(
             @PathVariable Long id,
-            @Valid @RequestBody AssignTaskRequest request
+            @Valid @RequestBody AssignTaskRequest request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
-        return ResponseEntity.ok(taskService.assign(id, request));
+        return ResponseEntity.ok(taskService.assign(id, request, currentUser));
     }
 
     @DeleteMapping("/{id}")

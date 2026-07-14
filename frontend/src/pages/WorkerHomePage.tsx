@@ -3,11 +3,14 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useProjects } from "../api/useProjects";
 import { useStages } from "../api/useStages";
-import { useProjectTasks, useUpdateTaskStatus } from "../api/useTasks";
+import { useProjectTasks, useUpdateTaskStatus, useAssignTask } from "../api/useTasks";
+import { useProjectDocuments } from "../api/useDocuments";
 import { useTimeSummary, useLogTime } from "../api/useTimeLogs";
 import { STATUS_LABELS } from "../lib/statusLabels";
 import type { TaskStatus } from "../api/tasks";
 import { getApiErrorMessage } from "../lib/errors";
+import { Modal } from "../components/Modal";
+import { TaskPhotos } from "../components/TaskPhotos";
 
 // Дозволені переходи статусу (дзеркалять стейт-машину task-service)
 const NEXT_MOVES: Record<TaskStatus, { to: TaskStatus; label: string }[]> = {
@@ -51,16 +54,21 @@ export function WorkerHomePage() {
 
   const tasksQuery = useProjectTasks(projectId);
   const stagesQuery = useStages(projectId);
+  const docsQuery = useProjectDocuments(projectId);
   const updateStatus = useUpdateTaskStatus(projectId);
+  const assignTask = useAssignTask(projectId);
 
   const tasks = projectId ? (tasksQuery.data ?? []) : [];
   const stages = projectId ? (stagesQuery.data ?? []) : [];
+  const docs = projectId ? (docsQuery.data ?? []) : [];
   const stageName = (id: number | null) =>
     id == null ? null : (stages.find((s) => s.id === id)?.name ?? null);
 
   const doneCount = tasks.filter((t) => t.status === "DONE").length;
   const progress = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
   const openMine = tasks.filter((t) => t.assigneeUserId === user?.userId && t.status !== "DONE").length;
+  const photoCount = (taskId: number) =>
+    docs.filter((d) => d.taskId === taskId && d.mimeType?.startsWith("image/")).length;
 
   // Клієнтський секундомір; на Stop логить витрачений час у поточний проєкт
   const [seconds, setSeconds] = useState(0);
@@ -98,6 +106,7 @@ export function WorkerHomePage() {
   const [manualHours, setManualHours] = useState("");
   const [manualMins, setManualMins] = useState("");
   const [manualMsg, setManualMsg] = useState<string | null>(null);
+  const [photosTaskId, setPhotosTaskId] = useState<number | null>(null);
 
   async function handleManualLog(e: FormEvent) {
     e.preventDefault();
@@ -115,6 +124,7 @@ export function WorkerHomePage() {
   }
 
   const summary = summaryQuery.data;
+  const photosTask = tasks.find((t) => t.id === photosTaskId) ?? null;
   const firstName = user?.fullName?.split(/\s+/)[0] ?? "there";
 
   if (projectsQuery.isLoading) {
@@ -132,6 +142,7 @@ export function WorkerHomePage() {
       )}
 
       {currentProject && (
+        <>
         <div className="worker-layout">
           <div>
             {/* Поточний проєкт */}
@@ -161,6 +172,8 @@ export function WorkerHomePage() {
             <ul className="worker-task-list">
               {tasks.map((t) => {
                 const mine = t.assigneeUserId === user?.userId;
+                const unassigned = t.assigneeUserId == null;
+                const moves = NEXT_MOVES[t.status];
                 return (
                   <li key={t.id} className="worker-task">
                     <div className="worker-task-main">
@@ -168,28 +181,70 @@ export function WorkerHomePage() {
                         <span className={`priority priority-${t.priority.toLowerCase()}`}>{t.priority}</span>
                         {stageName(t.stageId) && <span className="stage-badge">{stageName(t.stageId)}</span>}
                         {mine && <span className="worker-task-mine">Assigned to you</span>}
+                        {!mine && unassigned && <span className="worker-task-open">Open task</span>}
                       </div>
                       <div className="worker-task-title">{t.title}</div>
                       <div className="worker-task-meta muted">
-                        {TASK_STATUS_LABEL[t.status]}
-                        {t.dueDate ? ` · Due ${t.dueDate}` : ""}
+                        {t.dueDate ? `Due ${t.dueDate}` : "No due date"}
                       </div>
                     </div>
-                    <div className="worker-task-actions">
-                      {mine ? (
-                        NEXT_MOVES[t.status].map((move) => (
-                          <button
-                            key={move.to}
-                            type="button"
-                            className="chip-button"
-                            onClick={() => updateStatus.mutate({ taskId: t.id, status: move.to })}
-                          >
-                            {move.label}
-                          </button>
-                        ))
-                      ) : (
+
+                    <div className="worker-task-status-panel">
+                      <div className="worker-task-status-head">
+                        <span className="worker-status-label">Status</span>
                         <span className="badge">{TASK_STATUS_LABEL[t.status]}</span>
+                      </div>
+
+                      {mine && moves.length > 0 && (
+                        <div className="worker-task-action-row">
+                          {moves.map((move) => (
+                            <button
+                              key={move.to}
+                              type="button"
+                              className={`worker-task-button ${
+                                move.to === "TODO" ? "button-secondary" : "button-primary"
+                              }`}
+                              onClick={() => updateStatus.mutate({ taskId: t.id, status: move.to })}
+                              disabled={updateStatus.isPending}
+                            >
+                              {move.label}
+                            </button>
+                          ))}
+                        </div>
                       )}
+
+                      {mine && moves.length === 0 && (
+                        <span className="worker-status-note muted">No further changes</span>
+                      )}
+
+                      {!mine && unassigned && (
+                        <button
+                          type="button"
+                          className="worker-task-button worker-assign-button"
+                          onClick={() => {
+                            if (user?.userId) {
+                              assignTask.mutate({ taskId: t.id, assigneeUserId: user.userId });
+                            }
+                          }}
+                          disabled={assignTask.isPending}
+                        >
+                          Assign to me
+                        </button>
+                      )}
+
+                      {!mine && !unassigned && (
+                        <span className="worker-status-note muted">Assigned to another worker</span>
+                      )}
+                    </div>
+
+                    <div className="worker-task-photo-panel">
+                      <button
+                        type="button"
+                        className="worker-task-button button-secondary"
+                        onClick={() => setPhotosTaskId(t.id)}
+                      >
+                        Photos {photoCount(t.id) ? `(${photoCount(t.id)})` : ""}
+                      </button>
                     </div>
                   </li>
                 );
@@ -277,6 +332,15 @@ export function WorkerHomePage() {
             </section>
           </aside>
         </div>
+      <Modal
+        open={photosTask != null}
+        onClose={() => setPhotosTaskId(null)}
+        title={photosTask ? `Photos · ${photosTask.title}` : "Photos"}
+      >
+        {photosTask && <TaskPhotos taskId={photosTask.id} projectId={projectId} canUpload />}
+      </Modal>
+
+        </>
       )}
     </div>
   );

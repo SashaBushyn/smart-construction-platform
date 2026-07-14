@@ -1,5 +1,7 @@
 package com.smartconstruction.project.member;
 
+import com.smartconstruction.project.company.CompanyRole;
+import com.smartconstruction.project.company.CompanyWorkspaceService;
 import com.smartconstruction.project.project.Project;
 import com.smartconstruction.project.project.ProjectNotFoundException;
 import com.smartconstruction.project.project.ProjectRepository;
@@ -15,10 +17,14 @@ public class ProjectMemberService {
 
     private final ProjectMemberRepository memberRepository;
     private final ProjectRepository projectRepository;
+    private final CompanyWorkspaceService companyWorkspaceService;
 
-    public ProjectMemberService(ProjectMemberRepository memberRepository, ProjectRepository projectRepository) {
+    public ProjectMemberService(ProjectMemberRepository memberRepository,
+                                ProjectRepository projectRepository,
+                                CompanyWorkspaceService companyWorkspaceService) {
         this.memberRepository = memberRepository;
         this.projectRepository = projectRepository;
+        this.companyWorkspaceService = companyWorkspaceService;
     }
 
     @Transactional(readOnly = true)
@@ -33,6 +39,7 @@ public class ProjectMemberService {
     public ProjectMemberResponse add(Long projectId, Long userId, AuthenticatedUser currentUser) {
         Project project = findProjectOrThrow(projectId);
         assertCanManage(project, currentUser);
+        companyWorkspaceService.ensureMember(project.getCompanyId(), userId, CompanyRole.WORKER);
         // Ідемпотентно: якщо вже учасник - повертаємо наявний запис
         return memberRepository.findByProjectIdAndUserId(projectId, userId)
                 .map(ProjectMemberResponse::from)

@@ -40,6 +40,9 @@ public class Project {
     @Column(name = "manager_user_id", nullable = false)
     private Long managerUserId;
 
+    @Column(name = "company_id", nullable = false)
+    private Long companyId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -51,13 +54,14 @@ public class Project {
     }
 
     public Project(String name, String address, String customerName, ProjectStatus status,
-                   Long createdBy, Long managerUserId) {
+                   Long createdBy, Long managerUserId, Long companyId) {
         this.name = name;
         this.address = address;
         this.customerName = customerName;
         this.status = status;
         this.createdBy = createdBy;
         this.managerUserId = managerUserId;
+        this.companyId = companyId;
     }
 
     @PrePersist
@@ -120,6 +124,10 @@ public class Project {
 
     public void setManagerUserId(Long managerUserId) {
         this.managerUserId = managerUserId;
+    }
+
+    public Long getCompanyId() {
+        return companyId;
     }
 
     public Instant getCreatedAt() {

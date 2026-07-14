@@ -106,8 +106,17 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponse assign(Long id, AssignTaskRequest request) {
+    public TaskResponse assign(Long id, AssignTaskRequest request, AuthenticatedUser currentUser) {
         Task task = findOrThrow(id);
+        if (currentUser.role() == Role.WORKER) {
+            if (!currentUser.userId().equals(request.assigneeUserId())) {
+                throw new TaskForbiddenException("Workers can only assign tasks to themselves");
+            }
+            if (task.getAssigneeUserId() != null
+                    && !currentUser.userId().equals(task.getAssigneeUserId())) {
+                throw new TaskForbiddenException("Workers can only take unassigned tasks");
+            }
+        }
         task.setAssigneeUserId(request.assigneeUserId());
 
         return TaskResponse.from(taskRepository.saveAndFlush(task));

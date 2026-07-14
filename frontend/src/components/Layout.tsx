@@ -28,9 +28,19 @@ export function Layout() {
   if (!user) {
     return (
       <div className="auth-shell">
-        <Link to="/" className="brand auth-brand">
-          🏗️ Smart Construction
-        </Link>
+        <header className="auth-header">
+          <Link to="/" className="brand auth-brand">
+            🏗️ Smart Construction
+          </Link>
+          <nav className="auth-nav">
+            <Link to="/login" className="button-secondary">
+              Sign in
+            </Link>
+            <Link to="/register" className="button-primary">
+              Create account
+            </Link>
+          </nav>
+        </header>
         <main className="auth-main">
           <Outlet />
         </main>

@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
 export function HomePage() {
@@ -16,6 +16,14 @@ export function HomePage() {
         Sign in to manage construction projects, stages, tasks, documents and
         notifications.
       </p>
+      <div className="form-actions">
+        <Link to="/login" className="button-primary">
+          Sign in
+        </Link>
+        <Link to="/register" className="button-secondary">
+          Create account
+        </Link>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 package com.smartconstruction.project.project;
 
+import com.smartconstruction.project.company.CompanyRole;
+import com.smartconstruction.project.company.CompanyWorkspaceService;
 import com.smartconstruction.project.member.ProjectMemberRepository;
 import com.smartconstruction.security.AuthenticatedUser;
 import com.smartconstruction.security.Role;
@@ -17,25 +19,31 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final CompanyWorkspaceService companyWorkspaceService;
 
     public ProjectService(ProjectRepository projectRepository,
-                          ProjectMemberRepository projectMemberRepository) {
+                          ProjectMemberRepository projectMemberRepository,
+                          CompanyWorkspaceService companyWorkspaceService) {
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.companyWorkspaceService = companyWorkspaceService;
     }
 
     @Transactional
     public ProjectResponse create(CreateProjectRequest request, AuthenticatedUser currentUser) {
         // Творець стає менеджером проєкту (creator = manager).
         Long me = currentUser.userId();
+        Long companyId = companyWorkspaceService.resolveCompanyIdForProjectCreate(currentUser);
         Project project = new Project(
                 request.name(),
                 request.address(),
                 request.customerName(),
                 request.status(),
                 me,
-                me
+                me,
+                companyId
         );
+        companyWorkspaceService.ensureMember(companyId, me, CompanyRole.MANAGER);
 
         return ProjectResponse.from(projectRepository.save(project));
     }
@@ -120,6 +128,7 @@ public class ProjectService {
     public ProjectResponse changeManager(Long id, ChangeManagerRequest request) {
         Project project = findOrThrow(id);
         project.setManagerUserId(request.managerUserId());
+        companyWorkspaceService.ensureMember(project.getCompanyId(), request.managerUserId(), CompanyRole.MANAGER);
         return ProjectResponse.from(projectRepository.saveAndFlush(project));
     }
 
