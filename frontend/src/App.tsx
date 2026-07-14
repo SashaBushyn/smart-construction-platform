@@ -1,8 +1,10 @@
 import { Routes, Route } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { useAuth } from "./auth/AuthContext";
 import { HomePage } from "./pages/HomePage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { WorkerHomePage } from "./pages/WorkerHomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
@@ -10,6 +12,12 @@ import { NewProjectPage } from "./pages/NewProjectPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
 import "./App.css";
+
+// Головна після логіну: WORKER бачить свою робочу сторінку, решта - метрики-дашборд
+function DashboardHome() {
+  const { user } = useAuth();
+  return user?.role === "WORKER" ? <WorkerHomePage /> : <DashboardPage />;
+}
 
 function App() {
   return (
@@ -20,7 +28,7 @@ function App() {
           path="dashboard"
           element={
             <ProtectedRoute>
-              <DashboardPage />
+              <DashboardHome />
             </ProtectedRoute>
           }
         />

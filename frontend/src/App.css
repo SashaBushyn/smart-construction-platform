@@ -851,6 +851,192 @@
   font-size: 0.85rem;
 }
 
+/* Сторінка воркера */
+.worker-greeting {
+  margin-bottom: 1.25rem;
+}
+
+.worker-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .worker-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.worker-project-card h2 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.worker-progress-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.9rem;
+  font-size: 0.9rem;
+}
+
+.worker-progress-pct {
+  font-weight: 700;
+}
+
+.worker-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  margin-top: 0.35rem;
+}
+
+.worker-progress-fill {
+  height: 100%;
+  background: var(--brand);
+  border-radius: 999px;
+}
+
+.worker-view-link {
+  display: inline-block;
+  margin-top: 1rem;
+}
+
+.worker-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.worker-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.worker-task-top {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
+.worker-task-mine {
+  font-size: 0.7rem;
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+.worker-task-title {
+  font-weight: 600;
+}
+
+.worker-task-meta {
+  font-size: 0.8rem;
+  margin-top: 0.15rem;
+}
+
+.worker-task-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+
+/* Тайм-панель */
+.time-panel h3,
+.time-panel + .card h3 {
+  margin-top: 0;
+}
+
+.time-clock {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.time-clock-label {
+  font-size: 0.78rem;
+  margin-bottom: 0.75rem;
+}
+
+.time-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.time-buttons button {
+  flex: 1;
+}
+
+.time-msg {
+  font-size: 0.8rem;
+  margin: 0.5rem 0 0;
+}
+
+.time-manual {
+  margin-top: 1rem;
+}
+
+.time-manual label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.time-manual-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+
+.time-manual-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.time-manual-row button {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.9rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #1c1206;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.time-totals {
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.time-totals > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.time-totals dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.time-totals dd {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* Фото задач */
 .photo-upload {
   margin-bottom: 0.75rem;
