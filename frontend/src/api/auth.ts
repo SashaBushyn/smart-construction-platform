@@ -31,3 +31,13 @@ export async function register(input: {
   const { data } = await apiClient.post<RegisterResponse>("/api/auth/register", input);
   return data;
 }
+
+export async function registerFromInvitation(input: {
+  email: string;
+  password: string;
+  fullName: string;
+  invitationToken: string;
+}): Promise<RegisterResponse> {
+  const { data } = await apiClient.post<RegisterResponse>("/api/auth/register/invite", input);
+  return data;
+}

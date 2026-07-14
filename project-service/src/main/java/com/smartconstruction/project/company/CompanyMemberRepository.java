@@ -32,4 +32,6 @@ public interface CompanyMemberRepository extends JpaRepository<CompanyMember, Lo
             CompanyRole role,
             CompanyMemberStatus status
     );
+
+    List<CompanyMember> findByCompanyIdOrderByCreatedAtAsc(Long companyId);
 }

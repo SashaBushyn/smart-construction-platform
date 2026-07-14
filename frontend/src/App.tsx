@@ -8,10 +8,12 @@ import { WorkerHomePage } from "./pages/WorkerHomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { InvitePage } from "./pages/InvitePage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { NewProjectPage } from "./pages/NewProjectPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
+import { TeamPage } from "./pages/TeamPage";
 import "./App.css";
 
 // Головна після логіну: WORKER бачить свою робочу сторінку, решта - метрики-дашборд
@@ -35,6 +37,7 @@ function App() {
         />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="invite/:token" element={<InvitePage />} />
         <Route
           path="onboarding"
           element={
@@ -64,6 +67,14 @@ function App() {
           element={
             <ProtectedRoute>
               <ProjectDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="team"
+          element={
+            <ProtectedRoute roles={["ADMIN", "HEAD_MANAGER", "MANAGER"]}>
+              <TeamPage />
             </ProtectedRoute>
           }
         />

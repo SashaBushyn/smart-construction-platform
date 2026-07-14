@@ -30,6 +30,13 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @PostMapping("/register/invite")
+    public ResponseEntity<RegisterResponse> registerFromInvitation(
+            @Valid @RequestBody InviteRegisterRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerFromInvitation(request));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));

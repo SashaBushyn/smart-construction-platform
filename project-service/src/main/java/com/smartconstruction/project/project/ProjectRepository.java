@@ -14,7 +14,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     // Проєкти, де користувач є учасником (для видимості WORKER).
     @Query("select p from Project p where p.id in "
-            + "(select pm.projectId from ProjectMember pm where pm.userId = :userId)")
+            + "(select pm.projectId from ProjectMember pm where pm.userId = :userId) and p.companyId in "
+            + "(select cm.companyId from CompanyMember cm where cm.userId = :userId "
+            + "and cm.status = com.smartconstruction.project.company.CompanyMemberStatus.ACTIVE)")
     Page<Project> findByMemberUserId(@Param("userId") Long userId, Pageable pageable);
 
     @Query("select p.status as status, count(p) as count from Project p group by p.status")
@@ -25,6 +27,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     List<ProjectStatusCount> countGroupedByStatusForManager(@Param("managerUserId") Long managerUserId);
 
     @Query("select p.status as status, count(p) as count from Project p where p.id in "
-            + "(select pm.projectId from ProjectMember pm where pm.userId = :userId) group by p.status")
+            + "(select pm.projectId from ProjectMember pm where pm.userId = :userId) and p.companyId in "
+            + "(select cm.companyId from CompanyMember cm where cm.userId = :userId "
+            + "and cm.status = com.smartconstruction.project.company.CompanyMemberStatus.ACTIVE) "
+            + "group by p.status")
     List<ProjectStatusCount> countGroupedByStatusForMember(@Param("userId") Long userId);
 }

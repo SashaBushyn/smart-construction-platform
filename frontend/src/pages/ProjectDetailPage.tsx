@@ -378,7 +378,7 @@ export function ProjectDetailPage() {
         <ProjectOverview projectId={projectId} />
       </div>
 
-      <h2 style={{ marginTop: "2rem" }}>Team</h2>
+      <h2 style={{ marginTop: "2rem" }}>Project workers</h2>
       <MembersSection projectId={projectId} canManage={canManageMembers} />
 
       <h2 style={{ marginTop: "2rem" }}>Documents</h2>

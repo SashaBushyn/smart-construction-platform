@@ -302,6 +302,130 @@
   max-width: 520px;
 }
 
+.invite-accept-card {
+  max-width: 460px;
+}
+
+.invite-accept-card > .muted {
+  margin-top: -0.6rem;
+  margin-bottom: 1.4rem;
+}
+
+.invite-sign-in {
+  margin: 0;
+  text-align: center;
+}
+
+.team-company-name {
+  margin: 0.25rem 0 0;
+}
+
+.team-license-band {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 1.25rem 0 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.team-license-band > div {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem;
+  border-right: 1px solid var(--border);
+}
+
+.team-license-band > div:last-child {
+  border-right: 0;
+}
+
+.team-license-band strong {
+  font-size: 1.25rem;
+}
+
+.team-metric-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.team-table-wrap {
+  overflow-x: auto;
+}
+
+.team-table {
+  min-width: 760px;
+}
+
+.team-table tr.is-disabled {
+  opacity: 0.65;
+}
+
+.team-member-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.team-member-cell > span:last-child {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.team-member-cell small {
+  color: var(--muted);
+}
+
+.team-status {
+  display: inline-flex;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.team-status-active {
+  color: #176b3a;
+  background: #dff5e8;
+}
+
+.team-status-disabled {
+  color: #8d2932;
+  background: #f8dfe2;
+}
+
+.team-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.button-danger {
+  border-color: #b8323d;
+  background: #b8323d;
+  color: #fff;
+}
+
+.button-danger:hover:not(:disabled) {
+  border-color: #922832;
+  background: #922832;
+}
+
+@media (max-width: 640px) {
+  .team-license-band {
+    grid-template-columns: 1fr;
+  }
+
+  .team-license-band > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .team-license-band > div:last-child {
+    border-bottom: 0;
+  }
+}
+
 .onboarding-step {
   margin: 0 0 0.35rem;
   color: var(--brand-strong);
@@ -439,12 +563,17 @@
 }
 
 .button-primary {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.55rem 1rem;
   border-radius: 8px;
   background: var(--brand);
   color: #1c1206;
+  font-family: inherit;
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1.2;
   border: none;
   cursor: pointer;
 }

@@ -103,7 +103,8 @@ public class ProjectService {
         }
         // WORKER бачить проєкт, якщо він його учасник
         if (role == Role.WORKER) {
-            return projectMemberRepository.existsByProjectIdAndUserId(project.getId(), currentUser.userId());
+            return companyWorkspaceService.isActiveMember(project.getCompanyId(), currentUser.userId())
+                    && projectMemberRepository.existsByProjectIdAndUserId(project.getId(), currentUser.userId());
         }
         return false;
     }

@@ -28,7 +28,11 @@ public class SecurityConfig {
                         // не-адміна на write-ендпоінт 403 підміняється на 401 (вже ловили цей
                         // баг в auth-service)
                         .requestMatchers("/actuator/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/invitations/*").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/companies/current").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/api/companies/current/team").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/companies/current/members/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/companies/current/invitations").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .requestMatchers(HttpMethod.POST, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         .requestMatchers(HttpMethod.PUT, "/api/projects/**").hasAnyRole("ADMIN", "HEAD_MANAGER", "MANAGER")
                         // Передача проєкту іншому менеджеру - лише ADMIN/HEAD_MANAGER

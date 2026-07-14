@@ -62,6 +62,11 @@ export function Layout() {
           <NavLink to="/projects" className={navLinkClass}>
             <span className="sidebar-icon">📁</span> Projects
           </NavLink>
+          {user.role !== "WORKER" && user.role !== "CUSTOMER" && (
+            <NavLink to="/team" className={navLinkClass}>
+              <span className="sidebar-icon">👥</span> Team
+            </NavLink>
+          )}
           {user.role === "ADMIN" && (
             <NavLink to="/admin/users" className={navLinkClass}>
               <span className="sidebar-icon">🛡️</span> Admin

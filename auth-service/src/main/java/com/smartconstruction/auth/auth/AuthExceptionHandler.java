@@ -52,4 +52,26 @@ public class AuthExceptionHandler {
                 "message", ex.getMessage()
         ));
     }
+
+    @ExceptionHandler(InvalidInvitationException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidInvitation(InvalidInvitationException ex) {
+        return ResponseEntity.unprocessableEntity().body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "error", "Unprocessable Entity",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(InvitationServiceUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleInvitationServiceUnavailable(
+            InvitationServiceUnavailableException ex
+    ) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", HttpStatus.SERVICE_UNAVAILABLE.value(),
+                "error", "Service Unavailable",
+                "message", ex.getMessage()
+        ));
+    }
 }

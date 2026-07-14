@@ -1,12 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { tokenStore, decodeUser, isExpired, type AuthUser } from "./tokens";
-import { login as apiLogin, register as apiRegister } from "../api/auth";
+import {
+  login as apiLogin,
+  register as apiRegister,
+  registerFromInvitation as apiRegisterFromInvitation,
+} from "../api/auth";
 import { setOnAuthFailure } from "../api/client";
 
 type AuthContextValue = {
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<void>;
   register: (input: { email: string; password: string; fullName: string }) => Promise<void>;
+  registerFromInvitation: (input: {
+    email: string;
+    password: string;
+    fullName: string;
+    invitationToken: string;
+  }) => Promise<void>;
   logout: () => void;
 };
 
@@ -37,6 +47,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async register(input) {
         await apiRegister(input);
         // після реєстрації одразу логінимо
+        const res = await apiLogin(input.email, input.password);
+        tokenStore.set(res.accessToken, res.refreshToken);
+        setUser(decodeUser(res.accessToken));
+      },
+      async registerFromInvitation(input) {
+        await apiRegisterFromInvitation(input);
         const res = await apiLogin(input.email, input.password);
         tokenStore.set(res.accessToken, res.refreshToken);
         setUser(decodeUser(res.accessToken));
