@@ -219,7 +219,7 @@ export function WorkerHomePage() {
                   onClick={stopTimer}
                   disabled={seconds === 0 || logTime.isPending}
                 >
-                  ⏹ Stop &amp; log
+                  ⏹ Stop
                 </button>
               </div>
               {timerMsg && <p className="muted time-msg">{timerMsg}</p>}
