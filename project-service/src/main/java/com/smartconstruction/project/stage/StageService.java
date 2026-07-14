@@ -5,6 +5,7 @@ import com.smartconstruction.project.project.ProjectRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -21,11 +22,18 @@ public class StageService {
     @Transactional
     public StageResponse create(Long projectId, CreateStageRequest request) {
         requireProjectExists(projectId);
+        validateDateRanges(
+                request.plannedStartDate(),
+                request.plannedEndDate(),
+                request.actualStartDate(),
+                request.actualEndDate()
+        );
+        int nextStageOrder = stageRepository.findMaxStageOrderByProjectId(projectId) + 1;
 
         Stage stage = new Stage(
                 projectId,
                 request.name(),
-                request.stageOrder(),
+                nextStageOrder,
                 request.status(),
                 request.plannedStartDate(),
                 request.plannedEndDate(),
@@ -53,8 +61,13 @@ public class StageService {
     @Transactional
     public StageResponse update(Long projectId, Long stageId, UpdateStageRequest request) {
         Stage stage = findScopedOrThrow(projectId, stageId);
+        validateDateRanges(
+                request.plannedStartDate(),
+                request.plannedEndDate(),
+                request.actualStartDate(),
+                request.actualEndDate()
+        );
         stage.setName(request.name());
-        stage.setStageOrder(request.stageOrder());
         stage.setStatus(request.status());
         stage.setPlannedStartDate(request.plannedStartDate());
         stage.setPlannedEndDate(request.plannedEndDate());
@@ -80,5 +93,17 @@ public class StageService {
         return stageRepository.findById(stageId)
                 .filter(stage -> stage.getProjectId().equals(projectId))
                 .orElseThrow(() -> new StageNotFoundException(stageId));
+    }
+
+    private void validateDateRanges(LocalDate plannedStartDate,
+                                    LocalDate plannedEndDate,
+                                    LocalDate actualStartDate,
+                                    LocalDate actualEndDate) {
+        if (plannedStartDate != null && plannedEndDate != null && plannedStartDate.isAfter(plannedEndDate)) {
+            throw new InvalidStageDatesException("Planned start date cannot be later than planned end date");
+        }
+        if (actualStartDate != null && actualEndDate != null && actualStartDate.isAfter(actualEndDate)) {
+            throw new InvalidStageDatesException("Actual start date cannot be later than actual end date");
+        }
     }
 }

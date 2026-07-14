@@ -4,6 +4,7 @@ import {
   createTask,
   updateTaskStatus,
   assignTask,
+  completeTask,
   deleteTask,
   type CreateTaskInput,
   type TaskStatus,
@@ -40,6 +41,15 @@ export function useAssignTask(projectId: number) {
   return useMutation({
     mutationFn: ({ taskId, assigneeUserId }: { taskId: number; assigneeUserId: number }) =>
       assignTask(taskId, assigneeUserId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: tasksKey(projectId) }),
+  });
+}
+
+export function useCompleteTask(projectId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, completed }: { taskId: number; completed: boolean }) =>
+      completeTask(taskId, completed),
     onSuccess: () => qc.invalidateQueries({ queryKey: tasksKey(projectId) }),
   });
 }

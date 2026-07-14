@@ -51,7 +51,6 @@ export function ProjectDetailPage() {
   const [stageOpen, setStageOpen] = useState(false);
   const [editingStage, setEditingStage] = useState<Stage | null>(null);
   const [stageName, setStageName] = useState("");
-  const [stageOrder, setStageOrder] = useState("");
   const [stageStatus, setStageStatus] = useState<ProjectStatus>("PLANNED");
   const [stageStart, setStageStart] = useState("");
   const [stageEnd, setStageEnd] = useState("");
@@ -63,7 +62,6 @@ export function ProjectDetailPage() {
   function openCreateStage() {
     setEditingStage(null);
     setStageName("");
-    setStageOrder("");
     setStageStatus("PLANNED");
     setStageStart("");
     setStageEnd("");
@@ -74,7 +72,6 @@ export function ProjectDetailPage() {
   function openEditStage(stage: Stage) {
     setEditingStage(stage);
     setStageName(stage.name);
-    setStageOrder(String(stage.stageOrder));
     setStageStatus(stage.status);
     setStageStart(stage.plannedStartDate ?? "");
     setStageEnd(stage.plannedEndDate ?? "");
@@ -90,9 +87,12 @@ export function ProjectDetailPage() {
   async function handleStageSubmit(e: FormEvent) {
     e.preventDefault();
     setStageError(null);
+    if (stageStart && stageEnd && stageStart > stageEnd) {
+      setStageError("Planned start date cannot be later than planned end date");
+      return;
+    }
     const input = {
       name: stageName,
-      stageOrder: Number(stageOrder),
       status: stageStatus,
       plannedStartDate: stageStart || null,
       plannedEndDate: stageEnd || null,
@@ -309,21 +309,22 @@ export function ProjectDetailPage() {
             <input value={stageName} onChange={(e) => setStageName(e.target.value)} required autoFocus />
           </label>
           <label>
-            Order
+            Planned start
             <input
-              type="number"
-              value={stageOrder}
-              onChange={(e) => setStageOrder(e.target.value)}
-              required
+              type="date"
+              value={stageStart}
+              max={stageEnd || undefined}
+              onChange={(e) => setStageStart(e.target.value)}
             />
           </label>
           <label>
-            Planned start
-            <input type="date" value={stageStart} onChange={(e) => setStageStart(e.target.value)} />
-          </label>
-          <label>
             Planned end
-            <input type="date" value={stageEnd} onChange={(e) => setStageEnd(e.target.value)} />
+            <input
+              type="date"
+              value={stageEnd}
+              min={stageStart || undefined}
+              onChange={(e) => setStageEnd(e.target.value)}
+            />
           </label>
           <label>
             Status

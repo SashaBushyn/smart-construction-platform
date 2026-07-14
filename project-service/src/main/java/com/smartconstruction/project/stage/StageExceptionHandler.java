@@ -20,4 +20,14 @@ public class StageExceptionHandler {
                 "message", ex.getMessage()
         ));
     }
+
+    @ExceptionHandler(InvalidStageDatesException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidDates(InvalidStageDatesException ex) {
+        return ResponseEntity.unprocessableEntity().body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "error", "Unprocessable Entity",
+                "message", ex.getMessage()
+        ));
+    }
 }

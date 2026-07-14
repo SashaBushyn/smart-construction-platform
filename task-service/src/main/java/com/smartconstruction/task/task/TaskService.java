@@ -108,6 +108,36 @@ public class TaskService {
         return TaskResponse.from(saved);
     }
 
+    // Бінарне завершення (чек-лист воркера): completed=true → DONE, false → TODO.
+    // Навмисно в обхід тристанової машини (Варіант A); IN_PROGRESS лишається для канбану.
+    // Задачу виконує команда, тож завершити може будь-який учасник проєкту (не лише assignee).
+    @Transactional
+    public TaskResponse setComplete(Long id, boolean completed, AuthenticatedUser currentUser) {
+        Task task = findOrThrow(id);
+        if (currentUser.role() == Role.WORKER) {
+            projectServiceClient.verifyProjectMember(task.getProjectId(), currentUser.userId());
+        }
+        TaskStatus oldStatus = task.getStatus();
+        TaskStatus newStatus = completed ? TaskStatus.DONE : TaskStatus.TODO;
+        if (oldStatus == newStatus) {
+            return TaskResponse.from(task);
+        }
+        task.setStatus(newStatus);
+        Task saved = taskRepository.saveAndFlush(task);
+
+        taskEventPublisher.publishStatusChanged(new TaskStatusChangedEvent(
+                saved.getId(),
+                saved.getProjectId(),
+                saved.getStageId(),
+                oldStatus.name(),
+                saved.getStatus().name(),
+                saved.getAssigneeUserId(),
+                Instant.now()
+        ));
+
+        return TaskResponse.from(saved);
+    }
+
     @Transactional
     public TaskResponse assign(Long id, AssignTaskRequest request, AuthenticatedUser currentUser) {
         Task task = findOrThrow(id);

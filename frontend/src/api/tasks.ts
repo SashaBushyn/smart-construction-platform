@@ -49,6 +49,12 @@ export async function assignTask(taskId: number, assigneeUserId: number): Promis
   return data;
 }
 
+// Бінарне завершення (чек-лист воркера): true → DONE, false → повернути в TODO.
+export async function completeTask(taskId: number, completed: boolean): Promise<Task> {
+  const { data } = await apiClient.patch<Task>(`/api/tasks/${taskId}/complete`, { completed });
+  return data;
+}
+
 export async function deleteTask(taskId: number): Promise<void> {
   await apiClient.delete(`/api/tasks/${taskId}`);
 }

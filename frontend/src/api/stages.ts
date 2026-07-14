@@ -23,7 +23,6 @@ export type Stage = {
 
 export type StageInput = {
   name: string;
-  stageOrder: number;
   status: StageStatus;
   plannedStartDate?: string | null;
   plannedEndDate?: string | null;

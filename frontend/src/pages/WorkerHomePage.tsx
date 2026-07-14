@@ -3,30 +3,14 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useProjects } from "../api/useProjects";
 import { useStages } from "../api/useStages";
-import { useProjectTasks, useUpdateTaskStatus, useAssignTask } from "../api/useTasks";
+import { useProjectTasks, useCompleteTask } from "../api/useTasks";
 import { useProjectDocuments } from "../api/useDocuments";
 import { useTimeSummary, useLogTime } from "../api/useTimeLogs";
 import { STATUS_LABELS } from "../lib/statusLabels";
-import type { TaskStatus } from "../api/tasks";
+import type { Task } from "../api/tasks";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "../components/Modal";
 import { TaskPhotos } from "../components/TaskPhotos";
-
-// Дозволені переходи статусу (дзеркалять стейт-машину task-service)
-const NEXT_MOVES: Record<TaskStatus, { to: TaskStatus; label: string }[]> = {
-  TODO: [{ to: "IN_PROGRESS", label: "Start" }],
-  IN_PROGRESS: [
-    { to: "TODO", label: "Pause" },
-    { to: "DONE", label: "Complete" },
-  ],
-  DONE: [],
-};
-
-const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
-  TODO: "To do",
-  IN_PROGRESS: "In progress",
-  DONE: "Done",
-};
 
 function formatMinutes(mins: number): string {
   const h = Math.floor(mins / 60);
@@ -55,8 +39,7 @@ export function WorkerHomePage() {
   const tasksQuery = useProjectTasks(projectId);
   const stagesQuery = useStages(projectId);
   const docsQuery = useProjectDocuments(projectId);
-  const updateStatus = useUpdateTaskStatus(projectId);
-  const assignTask = useAssignTask(projectId);
+  const completeTask = useCompleteTask(projectId);
 
   const tasks = projectId ? (tasksQuery.data ?? []) : [];
   const stages = projectId ? (stagesQuery.data ?? []) : [];
@@ -69,6 +52,9 @@ export function WorkerHomePage() {
   const openMine = tasks.filter((t) => t.assigneeUserId === user?.userId && t.status !== "DONE").length;
   const photoCount = (taskId: number) =>
     docs.filter((d) => d.taskId === taskId && d.mimeType?.startsWith("image/")).length;
+
+  const toDoTasks = tasks.filter((t) => t.status !== "DONE");
+  const completedTasks = tasks.filter((t) => t.status === "DONE");
 
   // Клієнтський секундомір; на Stop логить витрачений час у поточний проєкт
   const [seconds, setSeconds] = useState(0);
@@ -123,6 +109,38 @@ export function WorkerHomePage() {
     }
   }
 
+  // Один рядок чек-листа
+  function renderTask(t: Task) {
+    const done = t.status === "DONE";
+    return (
+      <li key={t.id} className={`check-task${done ? " is-done" : ""}`}>
+        <label className="check-task-main">
+          <input
+            type="checkbox"
+            checked={done}
+            disabled={completeTask.isPending}
+            onChange={(e) => completeTask.mutate({ taskId: t.id, completed: e.target.checked })}
+          />
+          <span className="check-task-body">
+            <span className="check-task-title">{t.title}</span>
+            <span className="check-task-meta">
+              <span className={`priority priority-${t.priority.toLowerCase()}`}>{t.priority}</span>
+              {stageName(t.stageId) && <span className="stage-badge">{stageName(t.stageId)}</span>}
+              {t.assigneeUserId === user?.userId && <span className="worker-task-mine">You</span>}
+            </span>
+          </span>
+        </label>
+        <button
+          type="button"
+          className="chip-button check-task-photos"
+          onClick={() => setPhotosTaskId(t.id)}
+        >
+          📷 {photoCount(t.id) || "Photos"}
+        </button>
+      </li>
+    );
+  }
+
   const summary = summaryQuery.data;
   const photosTask = tasks.find((t) => t.id === photosTaskId) ?? null;
   const firstName = user?.fullName?.split(/\s+/)[0] ?? "there";
@@ -143,203 +161,135 @@ export function WorkerHomePage() {
 
       {currentProject && (
         <>
-        <div className="worker-layout">
-          <div>
-            {/* Поточний проєкт */}
-            <section className="card worker-project-card">
-              <span className="badge">Current project</span>
-              <h2>{currentProject.name}</h2>
-              <p className="muted">📍 {currentProject.address ?? "—"}</p>
-              <div className="worker-progress-row">
-                <span>{STATUS_LABELS[currentProject.status]}</span>
-                <span className="worker-progress-pct">{progress}%</span>
-              </div>
-              <div className="worker-progress-track">
-                <div className="worker-progress-fill" style={{ width: `${progress}%` }} />
-              </div>
-              <Link to={`/projects/${currentProject.id}`} className="button-secondary worker-view-link">
-                View project →
-              </Link>
-            </section>
+          <div className="worker-layout">
+            <div>
+              {/* Поточний проєкт */}
+              <section className="card worker-project-card">
+                <span className="badge">Current project</span>
+                <h2>{currentProject.name}</h2>
+                <p className="muted">📍 {currentProject.address ?? "—"}</p>
+                <div className="worker-progress-row">
+                  <span>{STATUS_LABELS[currentProject.status]}</span>
+                  <span className="worker-progress-pct">{progress}%</span>
+                </div>
+                <div className="worker-progress-track">
+                  <div className="worker-progress-fill" style={{ width: `${progress}%` }} />
+                </div>
+                <Link to={`/projects/${currentProject.id}`} className="button-secondary worker-view-link">
+                  View project →
+                </Link>
+              </section>
 
-            {/* Задачі проєкту */}
-            <div className="page-header" style={{ marginTop: "1.5rem" }}>
-              <h2>My project tasks</h2>
-              <span className="muted">{tasks.length} total</span>
+              {/* Чек-лист задач */}
+              <div className="page-header" style={{ marginTop: "1.5rem" }}>
+                <h2>My tasks</h2>
+                <span className="muted">{doneCount} / {tasks.length} done</span>
+              </div>
+
+              {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
+              {!tasksQuery.isLoading && tasks.length === 0 && <p className="muted">No tasks yet.</p>}
+
+              {toDoTasks.length > 0 && <ul className="check-list">{toDoTasks.map(renderTask)}</ul>}
+              {!tasksQuery.isLoading && toDoTasks.length === 0 && tasks.length > 0 && (
+                <p className="muted">All done — nice work! 🎉</p>
+              )}
+
+              {completedTasks.length > 0 && (
+                <>
+                  <h3 className="check-completed-head muted">Completed ({completedTasks.length})</h3>
+                  <ul className="check-list check-list-done">{completedTasks.map(renderTask)}</ul>
+                </>
+              )}
             </div>
-            {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
-            {!tasksQuery.isLoading && tasks.length === 0 && <p className="muted">No tasks yet.</p>}
-            <ul className="worker-task-list">
-              {tasks.map((t) => {
-                const mine = t.assigneeUserId === user?.userId;
-                const unassigned = t.assigneeUserId == null;
-                const moves = NEXT_MOVES[t.status];
-                return (
-                  <li key={t.id} className="worker-task">
-                    <div className="worker-task-main">
-                      <div className="worker-task-top">
-                        <span className={`priority priority-${t.priority.toLowerCase()}`}>{t.priority}</span>
-                        {stageName(t.stageId) && <span className="stage-badge">{stageName(t.stageId)}</span>}
-                        {mine && <span className="worker-task-mine">Assigned to you</span>}
-                        {!mine && unassigned && <span className="worker-task-open">Open task</span>}
-                      </div>
-                      <div className="worker-task-title">{t.title}</div>
-                      <div className="worker-task-meta muted">
-                        {t.dueDate ? `Due ${t.dueDate}` : "No due date"}
-                      </div>
-                    </div>
 
-                    <div className="worker-task-status-panel">
-                      <div className="worker-task-status-head">
-                        <span className="worker-status-label">Status</span>
-                        <span className="badge">{TASK_STATUS_LABEL[t.status]}</span>
-                      </div>
-
-                      {mine && moves.length > 0 && (
-                        <div className="worker-task-action-row">
-                          {moves.map((move) => (
-                            <button
-                              key={move.to}
-                              type="button"
-                              className={`worker-task-button ${
-                                move.to === "TODO" ? "button-secondary" : "button-primary"
-                              }`}
-                              onClick={() => updateStatus.mutate({ taskId: t.id, status: move.to })}
-                              disabled={updateStatus.isPending}
-                            >
-                              {move.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {mine && moves.length === 0 && (
-                        <span className="worker-status-note muted">No further changes</span>
-                      )}
-
-                      {!mine && unassigned && (
-                        <button
-                          type="button"
-                          className="worker-task-button worker-assign-button"
-                          onClick={() => {
-                            if (user?.userId) {
-                              assignTask.mutate({ taskId: t.id, assigneeUserId: user.userId });
-                            }
-                          }}
-                          disabled={assignTask.isPending}
-                        >
-                          Assign to me
-                        </button>
-                      )}
-
-                      {!mine && !unassigned && (
-                        <span className="worker-status-note muted">Assigned to another worker</span>
-                      )}
-                    </div>
-
-                    <div className="worker-task-photo-panel">
-                      <button
-                        type="button"
-                        className="worker-task-button button-secondary"
-                        onClick={() => setPhotosTaskId(t.id)}
-                      >
-                        Photos {photoCount(t.id) ? `(${photoCount(t.id)})` : ""}
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {/* Бічна панель: час + підсумок */}
-          <aside>
-            <section className="card time-panel">
-              <h3>Time tracking</h3>
-              <div className="time-clock">{formatClock(seconds)}</div>
-              <div className="time-clock-label muted">
-                Current session {running ? "· running" : ""}
-              </div>
-              <div className="time-buttons">
-                {!running ? (
-                  <button type="button" className="button-primary" onClick={() => setRunning(true)}>
-                    ▶ Start
-                  </button>
-                ) : (
-                  <button type="button" className="button-secondary" onClick={() => setRunning(false)}>
-                    ⏸ Pause
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="button-secondary"
-                  onClick={stopTimer}
-                  disabled={seconds === 0 || logTime.isPending}
-                >
-                  ⏹ Stop
-                </button>
-              </div>
-              {timerMsg && <p className="muted time-msg">{timerMsg}</p>}
-
-              <form onSubmit={handleManualLog} className="time-manual">
-                <div className="time-manual-label muted">Log time manually</div>
-                <div className="time-manual-row">
-                  <div className="time-manual-field">
-                    <input
-                      type="number"
-                      min="0"
-                      value={manualHours}
-                      onChange={(e) => setManualHours(e.target.value)}
-                      placeholder="0"
-                    />
-                    <span>h</span>
-                  </div>
-                  <div className="time-manual-field">
-                    <input
-                      type="number"
-                      min="0"
-                      max="59"
-                      value={manualMins}
-                      onChange={(e) => setManualMins(e.target.value)}
-                      placeholder="0"
-                    />
-                    <span>m</span>
-                  </div>
+            {/* Бічна панель: час + підсумок */}
+            <aside>
+              <section className="card time-panel">
+                <h3>Time tracking</h3>
+                <div className="time-clock">{formatClock(seconds)}</div>
+                <div className="time-clock-label muted">
+                  Current session {running ? "· running" : ""}
+                </div>
+                <div className="time-buttons">
+                  {!running ? (
+                    <button type="button" className="button-primary" onClick={() => setRunning(true)}>
+                      ▶ Start
+                    </button>
+                  ) : (
+                    <button type="button" className="button-secondary" onClick={() => setRunning(false)}>
+                      ⏸ Pause
+                    </button>
+                  )}
                   <button
-                    type="submit"
-                    disabled={(!manualHours && !manualMins) || logTime.isPending}
+                    type="button"
+                    className="button-secondary"
+                    onClick={stopTimer}
+                    disabled={seconds === 0 || logTime.isPending}
                   >
-                    Log
+                    ⏹ Stop
                   </button>
                 </div>
-                {manualMsg && <p className="muted time-msg">{manualMsg}</p>}
-              </form>
+                {timerMsg && <p className="muted time-msg">{timerMsg}</p>}
 
-              <dl className="time-totals">
-                <div><dt>Today</dt><dd>{summary ? formatMinutes(summary.todayMinutes) : "—"}</dd></div>
-                <div><dt>This week</dt><dd>{summary ? formatMinutes(summary.weekMinutes) : "—"}</dd></div>
-                <div><dt>This month</dt><dd>{summary ? formatMinutes(summary.monthMinutes) : "—"}</dd></div>
-              </dl>
-            </section>
+                <form onSubmit={handleManualLog} className="time-manual">
+                  <div className="time-manual-label muted">Log time manually</div>
+                  <div className="time-manual-row">
+                    <div className="time-manual-field">
+                      <input
+                        type="number"
+                        min="0"
+                        value={manualHours}
+                        onChange={(e) => setManualHours(e.target.value)}
+                        placeholder="0"
+                      />
+                      <span>h</span>
+                    </div>
+                    <div className="time-manual-field">
+                      <input
+                        type="number"
+                        min="0"
+                        max="59"
+                        value={manualMins}
+                        onChange={(e) => setManualMins(e.target.value)}
+                        placeholder="0"
+                      />
+                      <span>m</span>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={(!manualHours && !manualMins) || logTime.isPending}
+                    >
+                      Log
+                    </button>
+                  </div>
+                  {manualMsg && <p className="muted time-msg">{manualMsg}</p>}
+                </form>
 
-            <section className="card">
-              <h3>My summary</h3>
-              <dl className="time-totals">
-                <div><dt>Open tasks (mine)</dt><dd>{openMine}</dd></div>
-                <div><dt>Completed (project)</dt><dd>{doneCount}</dd></div>
-                <div><dt>Logged this week</dt><dd>{summary ? formatMinutes(summary.weekMinutes) : "—"}</dd></div>
-              </dl>
-            </section>
-          </aside>
-        </div>
-      <Modal
-        open={photosTask != null}
-        onClose={() => setPhotosTaskId(null)}
-        title={photosTask ? `Photos · ${photosTask.title}` : "Photos"}
-      >
-        {photosTask && <TaskPhotos taskId={photosTask.id} projectId={projectId} canUpload />}
-      </Modal>
+                <dl className="time-totals">
+                  <div><dt>Today</dt><dd>{summary ? formatMinutes(summary.todayMinutes) : "—"}</dd></div>
+                  <div><dt>This week</dt><dd>{summary ? formatMinutes(summary.weekMinutes) : "—"}</dd></div>
+                  <div><dt>This month</dt><dd>{summary ? formatMinutes(summary.monthMinutes) : "—"}</dd></div>
+                </dl>
+              </section>
 
+              <section className="card">
+                <h3>My summary</h3>
+                <dl className="time-totals">
+                  <div><dt>Open tasks (mine)</dt><dd>{openMine}</dd></div>
+                  <div><dt>Completed (project)</dt><dd>{doneCount}</dd></div>
+                  <div><dt>Logged this week</dt><dd>{summary ? formatMinutes(summary.weekMinutes) : "—"}</dd></div>
+                </dl>
+              </section>
+            </aside>
+          </div>
+
+          <Modal
+            open={photosTask != null}
+            onClose={() => setPhotosTaskId(null)}
+            title={photosTask ? `Photos · ${photosTask.title}` : "Photos"}
+          >
+            {photosTask && <TaskPhotos taskId={photosTask.id} projectId={projectId} canUpload />}
+          </Modal>
         </>
       )}
     </div>

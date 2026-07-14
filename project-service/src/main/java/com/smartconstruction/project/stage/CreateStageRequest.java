@@ -8,7 +8,6 @@ import java.time.LocalDate;
 
 public record CreateStageRequest(
         @NotBlank String name,
-        @NotNull Integer stageOrder,
         @NotNull ProjectStatus status,
         LocalDate plannedStartDate,
         LocalDate plannedEndDate,

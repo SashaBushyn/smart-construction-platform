@@ -57,6 +57,15 @@ public class TaskController {
         return ResponseEntity.ok(taskService.updateStatus(id, request, currentUser));
     }
 
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<TaskResponse> complete(
+            @PathVariable Long id,
+            @Valid @RequestBody CompleteTaskRequest request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(taskService.setComplete(id, request.completed(), currentUser));
+    }
+
     @PatchMapping("/{id}/assign")
     public ResponseEntity<TaskResponse> assign(
             @PathVariable Long id,
