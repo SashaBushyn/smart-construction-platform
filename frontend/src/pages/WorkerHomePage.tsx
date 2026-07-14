@@ -94,18 +94,20 @@ export function WorkerHomePage() {
     }
   }
 
-  // Ручний запис часу
-  const [manualMinutes, setManualMinutes] = useState("");
+  // Ручний запис часу (години + хвилини)
+  const [manualHours, setManualHours] = useState("");
+  const [manualMins, setManualMins] = useState("");
   const [manualMsg, setManualMsg] = useState<string | null>(null);
 
   async function handleManualLog(e: FormEvent) {
     e.preventDefault();
     setManualMsg(null);
-    const minutes = Number(manualMinutes);
-    if (!minutes || minutes <= 0 || !projectId) return;
+    const minutes = (Number(manualHours) || 0) * 60 + (Number(manualMins) || 0);
+    if (minutes <= 0 || !projectId) return;
     try {
       await logTime.mutateAsync({ projectId, minutes, note: "Manual" });
-      setManualMinutes("");
+      setManualHours("");
+      setManualMins("");
       setManualMsg(`Logged ${formatMinutes(minutes)}.`);
     } catch (err) {
       setManualMsg(getApiErrorMessage(err, "Failed to log time"));
@@ -225,21 +227,36 @@ export function WorkerHomePage() {
               {timerMsg && <p className="muted time-msg">{timerMsg}</p>}
 
               <form onSubmit={handleManualLog} className="time-manual">
-                <label>
-                  Log minutes manually
-                  <div className="time-manual-row">
+                <div className="time-manual-label muted">Log time manually</div>
+                <div className="time-manual-row">
+                  <div className="time-manual-field">
                     <input
                       type="number"
-                      min="1"
-                      value={manualMinutes}
-                      onChange={(e) => setManualMinutes(e.target.value)}
-                      placeholder="e.g. 90"
+                      min="0"
+                      value={manualHours}
+                      onChange={(e) => setManualHours(e.target.value)}
+                      placeholder="0"
                     />
-                    <button type="submit" disabled={!manualMinutes || logTime.isPending}>
-                      Log
-                    </button>
+                    <span>h</span>
                   </div>
-                </label>
+                  <div className="time-manual-field">
+                    <input
+                      type="number"
+                      min="0"
+                      max="59"
+                      value={manualMins}
+                      onChange={(e) => setManualMins(e.target.value)}
+                      placeholder="0"
+                    />
+                    <span>m</span>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={(!manualHours && !manualMins) || logTime.isPending}
+                  >
+                    Log
+                  </button>
+                </div>
                 {manualMsg && <p className="muted time-msg">{manualMsg}</p>}
               </form>
 

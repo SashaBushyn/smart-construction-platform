@@ -987,20 +987,33 @@
   margin-top: 1rem;
 }
 
-.time-manual label {
+.time-manual-label {
   font-size: 0.85rem;
-  color: var(--muted);
 }
 
 .time-manual-row {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.3rem;
+  align-items: center;
 }
 
-.time-manual-row input {
+.time-manual-field {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
   flex: 1;
   min-width: 0;
+}
+
+.time-manual-field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.time-manual-field span {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .time-manual-row button {
