@@ -1146,10 +1146,18 @@
 }
 
 .check-completed-head {
-  margin: 1.5rem 0 0.25rem;
+  margin: 0;
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+}
+
+.check-completed-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0.5rem;
 }
 
 .check-task {

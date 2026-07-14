@@ -26,6 +26,22 @@ function formatClock(totalSeconds: number): string {
   return `${h}:${m}:${s}`;
 }
 
+// Дедлайн: парсимо Y-M-D як локальну дату, щоб не було зсуву на день
+function formatDue(d: string): string {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(y, m - 1, day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+const COMPLETED_DAYS_KEY = "worker.completedDays";
+type CompletedDays = 2 | 3 | 4 | 5 | "all";
+
+function loadCompletedDays(): CompletedDays {
+  const saved = localStorage.getItem(COMPLETED_DAYS_KEY);
+  if (saved === "all") return "all";
+  const n = Number(saved);
+  return n === 2 || n === 4 || n === 5 ? n : 3;
+}
+
 export function WorkerHomePage() {
   const { user } = useAuth();
   const projectsQuery = useProjects();
@@ -55,6 +71,24 @@ export function WorkerHomePage() {
 
   const toDoTasks = tasks.filter((t) => t.status !== "DONE");
   const completedTasks = tasks.filter((t) => t.status === "DONE");
+
+  // Фільтр давності лише для завершених (за датою створення), щоб не накопичувалась історія
+  const [completedDays, setCompletedDays] = useState<CompletedDays>(loadCompletedDays);
+
+  function changeCompletedDays(value: CompletedDays) {
+    setCompletedDays(value);
+    localStorage.setItem(COMPLETED_DAYS_KEY, String(value));
+  }
+
+  const visibleCompleted =
+    completedDays === "all"
+      ? completedTasks
+      : completedTasks.filter((t) => {
+          const cutoff = new Date();
+          cutoff.setHours(0, 0, 0, 0);
+          cutoff.setDate(cutoff.getDate() - (completedDays - 1));
+          return new Date(t.createdAt).getTime() >= cutoff.getTime();
+        });
 
   // Клієнтський секундомір; на Stop логить витрачений час у поточний проєкт
   const [seconds, setSeconds] = useState(0);
@@ -126,6 +160,7 @@ export function WorkerHomePage() {
             <span className="check-task-meta">
               <span className={`priority priority-${t.priority.toLowerCase()}`}>{t.priority}</span>
               {stageName(t.stageId) && <span className="stage-badge">{stageName(t.stageId)}</span>}
+              {t.dueDate && <span className="task-due muted">📅 {formatDue(t.dueDate)}</span>}
               {t.assigneeUserId === user?.userId && <span className="worker-task-mine">You</span>}
             </span>
           </span>
@@ -196,8 +231,35 @@ export function WorkerHomePage() {
 
               {completedTasks.length > 0 && (
                 <>
-                  <h3 className="check-completed-head muted">Completed ({completedTasks.length})</h3>
-                  <ul className="check-list check-list-done">{completedTasks.map(renderTask)}</ul>
+                  <div className="check-completed-head-row">
+                    <h3 className="check-completed-head muted">
+                      Completed ({visibleCompleted.length}
+                      {completedDays !== "all" && visibleCompleted.length !== completedTasks.length
+                        ? ` of ${completedTasks.length}`
+                        : ""}
+                      )
+                    </h3>
+                    <select
+                      className="inline-select"
+                      value={String(completedDays)}
+                      onChange={(e) =>
+                        changeCompletedDays(
+                          e.target.value === "all" ? "all" : (Number(e.target.value) as CompletedDays),
+                        )
+                      }
+                    >
+                      <option value="2">Last 2 days</option>
+                      <option value="3">Last 3 days</option>
+                      <option value="4">Last 4 days</option>
+                      <option value="5">Last 5 days</option>
+                      <option value="all">All</option>
+                    </select>
+                  </div>
+                  {visibleCompleted.length > 0 ? (
+                    <ul className="check-list check-list-done">{visibleCompleted.map(renderTask)}</ul>
+                  ) : (
+                    <p className="muted">No tasks completed in this window.</p>
+                  )}
                 </>
               )}
             </div>
