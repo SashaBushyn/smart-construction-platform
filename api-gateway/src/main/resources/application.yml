@@ -55,6 +55,10 @@ spring:
           uri: lb://TASK-SERVICE
           predicates:
             - Path=/api/tasks/**
+        - id: time-logs
+          uri: lb://TASK-SERVICE
+          predicates:
+            - Path=/api/time-logs/**
         - id: document-service
           uri: lb://DOCUMENT-SERVICE
           predicates:
