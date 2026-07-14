@@ -19,7 +19,10 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register({ fullName, email, password });
-      navigate("/projects", { replace: true });
+      navigate("/onboarding", {
+        replace: true,
+        state: { suggestedWorkspaceName: `${fullName.trim()} Workspace` },
+      });
     } catch (err) {
       setError(getApiErrorMessage(err, "Registration failed"));
     } finally {
@@ -29,7 +32,7 @@ export function RegisterPage() {
 
   return (
     <div className="auth-card">
-      <h1>Create account</h1>
+      <h1>Create owner account</h1>
       <form onSubmit={handleSubmit} className="form">
         <label>
           Full name
@@ -62,7 +65,7 @@ export function RegisterPage() {
         </button>
       </form>
       <p className="muted">
-        New accounts are created as workers. A manager or admin can change your role later.
+        Worker accounts are added later through a project invitation.
       </p>
       <p className="muted">
         Already have an account? <Link to="/login">Sign in</Link>

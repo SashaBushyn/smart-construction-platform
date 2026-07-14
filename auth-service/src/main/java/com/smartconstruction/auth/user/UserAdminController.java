@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -39,12 +40,12 @@ public class UserAdminController {
         return ResponseEntity.ok(userAdminService.listManagerCandidates());
     }
 
-    // Полегшений довідник користувачів для резолву імен виконавців / вибору учасників.
-    // Доступний будь-якому автентифікованому (перекриває class-level ADMIN-only).
-    @GetMapping("/basic")
+    // Активні WORKER для вибору учасників та виконавців задач.
+    // Доступно будь-якому автентифікованому (перекриває class-level ADMIN-only).
+    @GetMapping("/workers")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<ManagerOptionResponse>> listBasic() {
-        return ResponseEntity.ok(userAdminService.listBasic());
+    public ResponseEntity<List<ManagerOptionResponse>> listWorkers(@RequestParam List<Long> ids) {
+        return ResponseEntity.ok(userAdminService.listWorkers(ids));
     }
 
     @PatchMapping("/{id}/role")

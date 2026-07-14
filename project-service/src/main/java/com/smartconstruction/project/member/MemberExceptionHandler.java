@@ -20,4 +20,14 @@ public class MemberExceptionHandler {
                 "message", ex.getMessage()
         ));
     }
+
+    @ExceptionHandler(InvalidCompanyMemberException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidCompanyMember(InvalidCompanyMemberException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", HttpStatus.BAD_REQUEST.value(),
+                "error", "Bad Request",
+                "message", ex.getMessage()
+        ));
+    }
 }

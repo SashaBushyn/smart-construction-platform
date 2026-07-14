@@ -22,7 +22,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
   return data;
 }
 
-// Роль не передається: бекенд завжди створює WORKER.
+// Роль не передається: публічна реєстрація створює власника workspace як MANAGER.
 export async function register(input: {
   email: string;
   password: string;

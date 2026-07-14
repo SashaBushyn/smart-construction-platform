@@ -37,12 +37,13 @@ public class AuthService {
             throw new EmailAlreadyExistsException(request.email());
         }
 
-        // публічна реєстрація завжди створює WORKER; підвищення ролі - лише через ADMIN
+        // Публічна реєстрація призначена для власників workspace. Роль OWNER
+        // зберігається у project-service, а MANAGER дає доступ до робочого UI.
         User user = new User(
                 request.email(),
                 passwordEncoder.encode(request.password()),
                 request.fullName(),
-                Role.WORKER
+                Role.MANAGER
         );
 
         User saved = userRepository.save(user);

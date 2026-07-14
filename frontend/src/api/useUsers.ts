@@ -1,16 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listUsers, assignRole, listManagerCandidates, listBasicUsers } from "./users";
+import { listUsers, assignRole, listManagerCandidates, listWorkerUsers } from "./users";
 import type { Role } from "./auth";
 
 const USERS_KEY = ["users"] as const;
 const MANAGER_CANDIDATES_KEY = ["manager-candidates"] as const;
-const BASIC_USERS_KEY = ["users-basic"] as const;
-
-// Довідник усіх користувачів для резолву імен виконавців / вибору учасників.
-export function useBasicUsers() {
+// Активні працівники для резолву імен і dropdown-ів.
+export function useWorkerUsers(userIds: number[]) {
+  const ids = [...new Set(userIds)].sort((a, b) => a - b);
   return useQuery({
-    queryKey: BASIC_USERS_KEY,
-    queryFn: listBasicUsers,
+    queryKey: ["users-workers", ids],
+    queryFn: () => listWorkerUsers(ids),
+    enabled: ids.length > 0,
   });
 }
 

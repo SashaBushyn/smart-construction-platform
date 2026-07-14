@@ -6,8 +6,19 @@ export type ProjectMember = {
   createdAt: string;
 };
 
+export type AvailableWorker = {
+  userId: number;
+};
+
 export async function listMembers(projectId: number): Promise<ProjectMember[]> {
   const { data } = await apiClient.get<ProjectMember[]>(`/api/projects/${projectId}/members`);
+  return data;
+}
+
+export async function listAvailableWorkers(projectId: number): Promise<AvailableWorker[]> {
+  const { data } = await apiClient.get<AvailableWorker[]>(
+    `/api/projects/${projectId}/members/available`,
+  );
   return data;
 }
 

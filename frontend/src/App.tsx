@@ -7,6 +7,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { WorkerHomePage } from "./pages/WorkerHomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { NewProjectPage } from "./pages/NewProjectPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
@@ -34,6 +35,14 @@ function App() {
         />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route
+          path="onboarding"
+          element={
+            <ProtectedRoute roles={["ADMIN", "HEAD_MANAGER", "MANAGER"]}>
+              <OnboardingPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="projects"
           element={

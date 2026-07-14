@@ -34,6 +34,9 @@ public class TaskService {
         if (request.stageId() != null) {
             projectServiceClient.verifyStageExists(request.projectId(), request.stageId());
         }
+        if (request.assigneeUserId() != null) {
+            projectServiceClient.verifyProjectMember(request.projectId(), request.assigneeUserId());
+        }
 
         Task task = new Task(
                 request.projectId(),
@@ -117,6 +120,7 @@ public class TaskService {
                 throw new TaskForbiddenException("Workers can only take unassigned tasks");
             }
         }
+        projectServiceClient.verifyProjectMember(task.getProjectId(), request.assigneeUserId());
         task.setAssigneeUserId(request.assigneeUserId());
 
         return TaskResponse.from(taskRepository.saveAndFlush(task));

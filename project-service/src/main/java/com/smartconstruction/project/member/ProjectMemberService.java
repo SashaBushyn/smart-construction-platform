@@ -1,6 +1,5 @@
 package com.smartconstruction.project.member;
 
-import com.smartconstruction.project.company.CompanyRole;
 import com.smartconstruction.project.company.CompanyWorkspaceService;
 import com.smartconstruction.project.project.Project;
 import com.smartconstruction.project.project.ProjectNotFoundException;
@@ -28,10 +27,20 @@ public class ProjectMemberService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProjectMemberResponse> list(Long projectId) {
-        ensureProjectExists(projectId);
+    public List<ProjectMemberResponse> list(Long projectId, AuthenticatedUser currentUser) {
+        Project project = findProjectOrThrow(projectId);
+        assertCanView(project, currentUser);
         return memberRepository.findByProjectIdOrderByCreatedAtAsc(projectId).stream()
                 .map(ProjectMemberResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AvailableWorkerResponse> listAvailableWorkers(Long projectId, AuthenticatedUser currentUser) {
+        Project project = findProjectOrThrow(projectId);
+        assertCanManage(project, currentUser);
+        return companyWorkspaceService.listActiveWorkerIds(project.getCompanyId()).stream()
+                .map(AvailableWorkerResponse::new)
                 .toList();
     }
 
@@ -39,7 +48,9 @@ public class ProjectMemberService {
     public ProjectMemberResponse add(Long projectId, Long userId, AuthenticatedUser currentUser) {
         Project project = findProjectOrThrow(projectId);
         assertCanManage(project, currentUser);
-        companyWorkspaceService.ensureMember(project.getCompanyId(), userId, CompanyRole.WORKER);
+        if (!companyWorkspaceService.isActiveWorker(project.getCompanyId(), userId)) {
+            throw new InvalidCompanyMemberException(userId);
+        }
         // Ідемпотентно: якщо вже учасник - повертаємо наявний запис
         return memberRepository.findByProjectIdAndUserId(projectId, userId)
                 .map(ProjectMemberResponse::from)
@@ -66,14 +77,24 @@ public class ProjectMemberService {
         throw new MemberForbiddenException();
     }
 
+    private void assertCanView(Project project, AuthenticatedUser currentUser) {
+        Role role = currentUser.role();
+        if (role == Role.ADMIN || role == Role.HEAD_MANAGER) {
+            return;
+        }
+        if (role == Role.MANAGER && project.getManagerUserId().equals(currentUser.userId())) {
+            return;
+        }
+        if (role == Role.WORKER
+                && memberRepository.existsByProjectIdAndUserId(project.getId(), currentUser.userId())) {
+            return;
+        }
+        throw new MemberForbiddenException();
+    }
+
     private Project findProjectOrThrow(Long projectId) {
         return projectRepository.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
     }
 
-    private void ensureProjectExists(Long projectId) {
-        if (!projectRepository.existsById(projectId)) {
-            throw new ProjectNotFoundException(projectId);
-        }
-    }
 }

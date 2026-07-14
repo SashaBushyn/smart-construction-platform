@@ -33,9 +33,10 @@ export async function listManagerCandidates(): Promise<ManagerOption[]> {
   return data;
 }
 
-// Полегшений довідник усіх користувачів (id, fullName, role) — для резолву імен
-// виконавців та вибору учасників/виконавців. Доступний будь-якому автентифікованому.
-export async function listBasicUsers(): Promise<ManagerOption[]> {
-  const { data } = await apiClient.get<ManagerOption[]>("/api/auth/users/basic");
+// Активні WORKER для вибору учасників та виконавців задач.
+export async function listWorkerUsers(ids: number[]): Promise<ManagerOption[]> {
+  const { data } = await apiClient.get<ManagerOption[]>("/api/auth/users/workers", {
+    params: { ids: ids.join(",") },
+  });
   return data;
 }

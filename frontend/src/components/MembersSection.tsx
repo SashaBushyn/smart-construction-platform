@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { useProjectMembers, useAddMember, useRemoveMember } from "../api/useMembers";
-import { useBasicUsers } from "../api/useUsers";
+import {
+  useProjectMembers,
+  useAvailableWorkers,
+  useAddMember,
+  useRemoveMember,
+} from "../api/useMembers";
+import { useWorkerUsers } from "../api/useUsers";
 import { getApiErrorMessage } from "../lib/errors";
 
 export function MembersSection({
@@ -11,7 +16,9 @@ export function MembersSection({
   canManage: boolean;
 }) {
   const membersQuery = useProjectMembers(projectId);
-  const usersQuery = useBasicUsers();
+  const availableWorkersQuery = useAvailableWorkers(projectId, canManage);
+  const availableWorkerIds = (availableWorkersQuery.data ?? []).map((worker) => worker.userId);
+  const usersQuery = useWorkerUsers(availableWorkerIds);
   const addMember = useAddMember(projectId);
   const removeMember = useRemoveMember(projectId);
 
@@ -23,7 +30,7 @@ export function MembersSection({
 
   const userById = (id: number) => users.find((u) => u.id === id);
   const memberIds = new Set(members.map((m) => m.userId));
-  // Кандидати на додавання - усі, кого ще нема в учасниках
+  // Кандидати на додавання - активні WORKER, яких ще нема в учасниках.
   const candidates = users.filter((u) => !memberIds.has(u.id));
 
   async function handleAdd() {
@@ -77,10 +84,10 @@ export function MembersSection({
       {canManage && (
         <div className="member-add">
           <select value={selected} onChange={(e) => setSelected(e.target.value)} className="inline-select">
-            <option value="">Select a user…</option>
+            <option value="">Select a worker…</option>
             {candidates.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.fullName} · {u.role}
+                {u.fullName}
               </option>
             ))}
           </select>

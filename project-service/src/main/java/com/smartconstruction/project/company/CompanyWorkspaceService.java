@@ -4,6 +4,8 @@ import com.smartconstruction.security.AuthenticatedUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class CompanyWorkspaceService {
 
@@ -22,6 +24,16 @@ public class CompanyWorkspaceService {
                 .findFirstByUserIdAndStatusOrderByCreatedAtAsc(currentUser.userId(), CompanyMemberStatus.ACTIVE)
                 .map(CompanyMember::getCompanyId)
                 .orElseGet(() -> createPersonalWorkspace(currentUser));
+    }
+
+    @Transactional
+    public CompanyResponse ensureCurrentWorkspace(CreateCompanyRequest request, AuthenticatedUser currentUser) {
+        return memberRepository
+                .findFirstByUserIdAndStatusOrderByCreatedAtAsc(currentUser.userId(), CompanyMemberStatus.ACTIVE)
+                .map(CompanyMember::getCompanyId)
+                .flatMap(companyRepository::findById)
+                .map(CompanyResponse::from)
+                .orElseGet(() -> createWorkspace(request, currentUser));
     }
 
     @Transactional
@@ -47,6 +59,27 @@ public class CompanyWorkspaceService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public boolean isActiveWorker(Long companyId, Long userId) {
+        return memberRepository.existsByCompanyIdAndUserIdAndRoleAndStatus(
+                companyId,
+                userId,
+                CompanyRole.WORKER,
+                CompanyMemberStatus.ACTIVE
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> listActiveWorkerIds(Long companyId) {
+        return memberRepository.findByCompanyIdAndRoleAndStatusOrderByCreatedAtAsc(
+                        companyId,
+                        CompanyRole.WORKER,
+                        CompanyMemberStatus.ACTIVE
+                ).stream()
+                .map(CompanyMember::getUserId)
+                .toList();
+    }
+
     private Long createPersonalWorkspace(AuthenticatedUser currentUser) {
         String ownerName = currentUser.fullName() == null || currentUser.fullName().isBlank()
                 ? "Personal"
@@ -56,6 +89,14 @@ public class CompanyWorkspaceService {
         );
         memberRepository.save(new CompanyMember(company.getId(), currentUser.userId(), CompanyRole.OWNER));
         return company.getId();
+    }
+
+    private CompanyResponse createWorkspace(CreateCompanyRequest request, AuthenticatedUser currentUser) {
+        Company company = companyRepository.save(
+                new Company(request.name().trim(), request.type(), currentUser.userId())
+        );
+        memberRepository.save(new CompanyMember(company.getId(), currentUser.userId(), CompanyRole.OWNER));
+        return CompanyResponse.from(company);
     }
 
     private int roleRank(CompanyRole role) {

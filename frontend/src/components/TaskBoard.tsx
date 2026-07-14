@@ -13,7 +13,8 @@ import {
   type TaskPriority,
 } from "../api/tasks";
 import type { Stage, StageFilter } from "../api/stages";
-import { useBasicUsers } from "../api/useUsers";
+import { useWorkerUsers } from "../api/useUsers";
+import { useProjectMembers } from "../api/useMembers";
 import { useProjectDocuments } from "../api/useDocuments";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "./Modal";
@@ -54,7 +55,9 @@ export function TaskBoard({
   canUploadPhotos: boolean;
 }) {
   const tasksQuery = useProjectTasks(projectId);
-  const usersQuery = useBasicUsers();
+  const membersQuery = useProjectMembers(projectId);
+  const memberUserIds = (membersQuery.data ?? []).map((member) => member.userId);
+  const usersQuery = useWorkerUsers(memberUserIds);
   const docsQuery = useProjectDocuments(projectId);
   const createTask = useCreateTask(projectId);
   const updateStatus = useUpdateTaskStatus(projectId);
@@ -62,7 +65,6 @@ export function TaskBoard({
   const deleteTask = useDeleteTask(projectId);
 
   const users = usersQuery.data ?? [];
-  const workerUsers = users.filter((u) => u.role === "WORKER");
   const userName = (id: number | null) =>
     id == null ? null : (users.find((u) => u.id === id)?.fullName ?? `#${id}`);
 
@@ -212,7 +214,7 @@ export function TaskBoard({
             Assignee
             <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
               <option value="">Unassigned</option>
-              {workerUsers.map((u) => (
+              {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.fullName}
                 </option>
@@ -335,7 +337,7 @@ export function TaskBoard({
                     <select
                       className="inline-select task-assignee-select"
                       value={
-                        workerUsers.some((u) => u.id === task.assigneeUserId)
+                        users.some((u) => u.id === task.assigneeUserId)
                           ? String(task.assigneeUserId)
                           : ""
                       }
@@ -345,7 +347,7 @@ export function TaskBoard({
                       disabled={assignTask.isPending}
                     >
                       <option value="">Assign worker…</option>
-                      {workerUsers.map((u) => (
+                      {users.map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.fullName}
                         </option>

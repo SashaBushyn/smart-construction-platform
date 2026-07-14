@@ -26,8 +26,19 @@ public class ProjectMemberController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProjectMemberResponse>> list(@PathVariable Long projectId) {
-        return ResponseEntity.ok(memberService.list(projectId));
+    public ResponseEntity<List<ProjectMemberResponse>> list(
+            @PathVariable Long projectId,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(memberService.list(projectId, currentUser));
+    }
+
+    @GetMapping("/available")
+    public ResponseEntity<List<AvailableWorkerResponse>> listAvailable(
+            @PathVariable Long projectId,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(memberService.listAvailableWorkers(projectId, currentUser));
     }
 
     @PostMapping

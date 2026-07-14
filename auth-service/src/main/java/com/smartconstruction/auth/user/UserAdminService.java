@@ -33,11 +33,13 @@ public class UserAdminService {
                 .toList();
     }
 
-    // Полегшений довідник усіх користувачів (id, fullName, role) для резолву імен
-    // виконавців та вибору учасників проєкту. Доступний будь-якому автентифікованому.
+    // Активні працівники для вибору учасників та виконавців задач.
     @Transactional(readOnly = true)
-    public List<ManagerOptionResponse> listBasic() {
-        return userRepository.findAll(Sort.by(Sort.Direction.ASC, "fullName")).stream()
+    public List<ManagerOptionResponse> listWorkers(List<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        return userRepository.findByIdInAndRoleAndEnabledTrueOrderByFullNameAsc(userIds, Role.WORKER).stream()
                 .map(ManagerOptionResponse::from)
                 .toList();
     }

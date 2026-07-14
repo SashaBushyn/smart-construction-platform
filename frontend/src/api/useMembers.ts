@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listMembers, addMember, removeMember } from "./members";
+import { listMembers, listAvailableWorkers, addMember, removeMember } from "./members";
 
 const membersKey = (projectId: number) => ["members", projectId] as const;
 
@@ -7,6 +7,14 @@ export function useProjectMembers(projectId: number) {
   return useQuery({
     queryKey: membersKey(projectId),
     queryFn: () => listMembers(projectId),
+  });
+}
+
+export function useAvailableWorkers(projectId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["available-workers", projectId],
+    queryFn: () => listAvailableWorkers(projectId),
+    enabled,
   });
 }
 
