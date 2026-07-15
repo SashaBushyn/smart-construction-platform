@@ -375,6 +375,7 @@ export function ProjectDetailPage() {
           stages={stages}
           stageFilter={stageFilter}
           canUploadPhotos={canEdit || user?.role === "WORKER"}
+          canManage={canEdit}
         />
         <ProjectOverview projectId={projectId} />
       </div>

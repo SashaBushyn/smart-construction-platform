@@ -3,15 +3,16 @@ package com.smartconstruction.task.task;
 public enum TaskStatus {
     TODO,
     IN_PROGRESS,
-    DONE;
+    DONE,
+    CANCELED;
 
-    // TODO <-> IN_PROGRESS в обидва боки (пауза/відновлення роботи), IN_PROGRESS -> DONE
-    // вперед; DONE - термінальний стан, назад не повертаємось
+    // DONE is terminal. CANCELED can only be restored to TODO by a manager.
     public boolean canTransitionTo(TaskStatus target) {
         return switch (this) {
-            case TODO -> target == IN_PROGRESS;
-            case IN_PROGRESS -> target == TODO || target == DONE;
+            case TODO -> target == IN_PROGRESS || target == CANCELED;
+            case IN_PROGRESS -> target == TODO || target == DONE || target == CANCELED;
             case DONE -> false;
+            case CANCELED -> target == TODO;
         };
     }
 }

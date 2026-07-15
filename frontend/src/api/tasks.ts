@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 
-export type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE";
+export type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "CANCELED";
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 
 export const TASK_PRIORITIES: TaskPriority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
@@ -12,11 +12,21 @@ export type Task = {
   title: string;
   description: string | null;
   assigneeUserId: number | null;
+  createdByUserId: number;
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: string | null;
   createdAt: string;
   updatedAt: string;
+  completedAt: string | null;
+};
+
+export type UpdateTaskInput = {
+  title: string;
+  description?: string;
+  stageId?: number | null;
+  priority?: TaskPriority;
+  dueDate?: string | null;
 };
 
 export type CreateTaskInput = {
@@ -29,8 +39,29 @@ export type CreateTaskInput = {
   dueDate?: string | null;
 };
 
-export async function listProjectTasks(projectId: number): Promise<Task[]> {
-  const { data } = await apiClient.get<Task[]>(`/api/projects/${projectId}/tasks`);
+// completedWithinDays (опційно): повертати завершені задачі лише за останні N днів
+// (активні - завжди). Без нього - усі задачі.
+export async function listProjectTasks(
+  projectId: number,
+  completedWithinDays?: number,
+): Promise<Task[]> {
+  const { data } = await apiClient.get<Task[]>(`/api/projects/${projectId}/tasks`, {
+    params: completedWithinDays != null ? { completedWithinDays } : undefined,
+  });
+  return data;
+}
+
+export type TaskCounts = {
+  total: number;
+  todo: number;
+  inProgress: number;
+  done: number;
+};
+
+export async function getProjectTaskCounts(projectId: number): Promise<TaskCounts> {
+  const { data } = await apiClient.get<TaskCounts>("/api/tasks/count", {
+    params: { projectId },
+  });
   return data;
 }
 
@@ -39,12 +70,17 @@ export async function createTask(input: CreateTaskInput): Promise<Task> {
   return data;
 }
 
+export async function updateTask(taskId: number, input: UpdateTaskInput): Promise<Task> {
+  const { data } = await apiClient.put<Task>(`/api/tasks/${taskId}`, input);
+  return data;
+}
+
 export async function updateTaskStatus(taskId: number, status: TaskStatus): Promise<Task> {
   const { data } = await apiClient.patch<Task>(`/api/tasks/${taskId}/status`, { status });
   return data;
 }
 
-export async function assignTask(taskId: number, assigneeUserId: number): Promise<Task> {
+export async function assignTask(taskId: number, assigneeUserId: number | null): Promise<Task> {
   const { data } = await apiClient.patch<Task>(`/api/tasks/${taskId}/assign`, { assigneeUserId });
   return data;
 }

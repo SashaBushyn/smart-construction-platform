@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -15,6 +16,10 @@ import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { TeamPage } from "./pages/TeamPage";
 import "./App.css";
+
+const CalendarPage = lazy(() =>
+  import("./pages/CalendarPage").then((module) => ({ default: module.CalendarPage })),
+);
 
 // Головна після логіну: WORKER бачить свою робочу сторінку, решта - метрики-дашборд
 function DashboardHome() {
@@ -67,6 +72,16 @@ function App() {
           element={
             <ProtectedRoute>
               <ProjectDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="calendar"
+          element={
+            <ProtectedRoute>
+              <Suspense fallback={<p className="muted">Loading calendar…</p>}>
+                <CalendarPage />
+              </Suspense>
             </ProtectedRoute>
           }
         />

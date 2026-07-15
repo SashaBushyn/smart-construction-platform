@@ -18,9 +18,26 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<NotificationResponse> listForUser(Long userId) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+        return notificationRepository.findTop50ByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(NotificationResponse::from)
                 .toList();
+    }
+
+    @Transactional
+    public void markAllRead(Long userId) {
+        notificationRepository.markAllRead(userId, java.time.Instant.now());
+    }
+
+    @Transactional
+    public void dismiss(Long notificationId, Long userId) {
+        if (notificationRepository.deleteByIdAndUserId(notificationId, userId) == 0) {
+            throw new NotificationNotFoundException(notificationId);
+        }
+    }
+
+    @Transactional
+    public void clear(Long userId) {
+        notificationRepository.deleteByUserId(userId);
     }
 
     @Transactional

@@ -1,10 +1,20 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import {
   useProjectTasks,
   useCreateTask,
   useUpdateTaskStatus,
-  useAssignTask,
-  useDeleteTask,
 } from "../api/useTasks";
 import {
   TASK_PRIORITIES,
@@ -19,11 +29,14 @@ import { useProjectDocuments } from "../api/useDocuments";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "./Modal";
 import { TaskPhotos } from "./TaskPhotos";
+import { TaskEditorModal } from "./TaskEditorModal";
+import { useAuth } from "../auth/AuthContext";
 
 const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: "TODO", label: "To do" },
   { status: "IN_PROGRESS", label: "In progress" },
   { status: "DONE", label: "Done" },
+  { status: "CANCELED", label: "Canceled" },
 ];
 
 // Парсимо Y-M-D як локальну дату, щоб не було зсуву на день
@@ -33,27 +46,208 @@ function formatDue(d: string): string {
 }
 
 // Дозволені переходи (дзеркалять стейт-машину task-service):
-// TODO <-> IN_PROGRESS, IN_PROGRESS -> DONE, DONE термінальний.
+// Managers can cancel active tasks and restore canceled tasks to TODO. DONE is terminal.
 const NEXT_MOVES: Record<TaskStatus, { to: TaskStatus; label: string }[]> = {
-  TODO: [{ to: "IN_PROGRESS", label: "Start →" }],
+  TODO: [
+    { to: "IN_PROGRESS", label: "Start" },
+    { to: "CANCELED", label: "Cancel" },
+  ],
   IN_PROGRESS: [
-    { to: "TODO", label: "← To do" },
-    { to: "DONE", label: "Complete →" },
+    { to: "TODO", label: "To do" },
+    { to: "DONE", label: "Complete" },
+    { to: "CANCELED", label: "Cancel" },
   ],
   DONE: [],
+  CANCELED: [{ to: "TODO", label: "Restore" }],
 };
+
+const PRIORITY_LABELS: Record<TaskPriority, string> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+  URGENT: "Urgent",
+};
+
+function ManagerTaskCard({
+  task,
+  stageLabel,
+  assigneeLabel,
+  photos,
+  statusPending,
+  onMove,
+  onEdit,
+  onPhotos,
+}: {
+  task: Task;
+  stageLabel: string;
+  assigneeLabel: string;
+  photos: number;
+  statusPending: boolean;
+  onMove: (status: TaskStatus) => void;
+  onEdit: () => void;
+  onPhotos: () => void;
+}) {
+  const dragDisabled = statusPending || NEXT_MOVES[task.status].length === 0;
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: `task-${task.id}`,
+    data: { taskId: task.id, status: task.status },
+    disabled: dragDisabled,
+  });
+  const style = transform
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
+    : undefined;
+
+  return (
+    <article
+      ref={setNodeRef}
+      style={style}
+      className={`manager-task-card${isDragging ? " is-dragging" : ""}`}
+    >
+      <header className="manager-task-card-header">
+        <div
+          className={`manager-task-heading${dragDisabled ? " is-drag-disabled" : ""}`}
+          title={dragDisabled ? "This task cannot be moved" : "Drag task to another status"}
+          aria-label={`Move ${task.title}`}
+          {...attributes}
+          {...listeners}
+        >
+          <span className="manager-task-id">Task #{task.id}</span>
+          <h3>{task.title}</h3>
+        </div>
+        <div className="manager-task-card-tools">
+          <span className={`priority priority-${task.priority.toLowerCase()}`}>
+            {PRIORITY_LABELS[task.priority]}
+          </span>
+          <button
+            type="button"
+            className="manager-task-menu-button"
+            onClick={onEdit}
+            aria-label={`Edit ${task.title}`}
+            title="Edit task"
+          >
+            ⋯
+          </button>
+        </div>
+      </header>
+
+      <p className={`manager-task-description${task.description ? "" : " is-empty"}`}>
+        {task.description || "No description"}
+      </p>
+
+      <dl className="manager-task-details">
+        <div>
+          <dt>Stage</dt>
+          <dd>{stageLabel}</dd>
+        </div>
+        <div>
+          <dt>Due date</dt>
+          <dd>{task.dueDate ? formatDue(task.dueDate) : "Not set"}</dd>
+        </div>
+        <div className="manager-task-assignee-summary">
+          <dt>Assignee</dt>
+          <dd>{assigneeLabel}</dd>
+        </div>
+      </dl>
+
+      <div className="manager-task-actions">
+        {NEXT_MOVES[task.status].length > 0 && (
+          <div className="manager-task-status-actions">
+            {NEXT_MOVES[task.status].map((move) => (
+              <button
+                key={move.to}
+                type="button"
+                className={`manager-task-action ${
+                  move.to === "DONE"
+                    ? "manager-task-action-success"
+                    : move.to === "CANCELED"
+                      ? "manager-task-action-danger"
+                      : move.to === "IN_PROGRESS"
+                        ? "manager-task-action-primary"
+                        : "manager-task-action-secondary"
+                }${
+                  task.status === "IN_PROGRESS" && move.to === "CANCELED"
+                    ? " manager-task-action-wide"
+                    : ""
+                }`}
+                onClick={() => onMove(move.to)}
+                disabled={statusPending}
+              >
+                {move.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="manager-task-secondary-actions">
+          <button
+            type="button"
+            className="manager-task-action manager-task-action-secondary"
+            onClick={onPhotos}
+          >
+            Photos{photos > 0 ? ` (${photos})` : ""}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ManagerBoardColumn({
+  status,
+  label,
+  count,
+  activeStatus,
+  children,
+}: {
+  status: TaskStatus;
+  label: string;
+  count: number;
+  activeStatus: TaskStatus | null;
+  children: ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: `status-${status}`, data: { status } });
+  const isSource = activeStatus === status;
+  const canDrop =
+    activeStatus != null && NEXT_MOVES[activeStatus].some((move) => move.to === status);
+  const dragClass = activeStatus
+    ? isSource
+      ? " is-drop-source"
+      : isOver
+      ? canDrop
+        ? " is-drop-over"
+        : " is-drop-blocked"
+      : canDrop
+        ? " is-drop-available"
+        : ""
+    : "";
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`board-column board-column-${status.toLowerCase()}${dragClass}`}
+    >
+      <div className="board-column-header">
+        {label} <span className="board-count">{count}</span>
+      </div>
+      {children}
+      {count === 0 && <p className="muted board-empty">—</p>}
+    </div>
+  );
+}
 
 export function TaskBoard({
   projectId,
   stages,
   stageFilter,
   canUploadPhotos,
+  canManage,
 }: {
   projectId: number;
   stages: Stage[];
   stageFilter: StageFilter;
   canUploadPhotos: boolean;
+  canManage: boolean;
 }) {
+  const { user } = useAuth();
   const tasksQuery = useProjectTasks(projectId);
   const membersQuery = useProjectMembers(projectId);
   const memberUserIds = (membersQuery.data ?? []).map((member) => member.userId);
@@ -61,8 +255,9 @@ export function TaskBoard({
   const docsQuery = useProjectDocuments(projectId);
   const createTask = useCreateTask(projectId);
   const updateStatus = useUpdateTaskStatus(projectId);
-  const assignTask = useAssignTask(projectId);
-  const deleteTask = useDeleteTask(projectId);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
 
   const users = usersQuery.data ?? [];
   const userName = (id: number | null) =>
@@ -74,14 +269,19 @@ export function TaskBoard({
     docs.filter((d) => d.taskId === taskId && d.mimeType?.startsWith("image/")).length;
 
   const [photosTaskId, setPhotosTaskId] = useState<number | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
   const [assignee, setAssignee] = useState("");
   const [taskStage, setTaskStage] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [assignToMe, setAssignToMe] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
+  const [activeTaskId, setActiveTaskId] = useState<number | null>(null);
 
   // Фільтри дошки
   const [search, setSearch] = useState("");
@@ -148,27 +348,66 @@ export function TaskBoard({
         projectId,
         stageId: taskStage ? Number(taskStage) : null,
         title,
+        description,
         priority,
-        assigneeUserId: assignee ? Number(assignee) : null,
+        assigneeUserId: canManage
+          ? assignee
+            ? Number(assignee)
+            : null
+          : assignToMe
+            ? user?.userId
+            : null,
         dueDate: dueDate || null,
       });
       setTitle("");
+      setDescription("");
       setPriority("MEDIUM");
       setAssignee("");
       setTaskStage("");
       setDueDate("");
+      setAssignToMe(false);
       setOpen(false);
     } catch (err) {
       setFormError(getApiErrorMessage(err, "Failed to create task"));
     }
   }
 
-  function handleAssign(task: Task, userId: number) {
-    assignTask.mutate({ taskId: task.id, assigneeUserId: userId });
+  function changeTaskStatus(task: Task, status: TaskStatus) {
+    setBoardError(null);
+    updateStatus.mutate(
+      { taskId: task.id, status },
+      { onError: (error) => setBoardError(getApiErrorMessage(error, "Failed to move task")) },
+    );
   }
 
+  function handleDragStart(event: DragStartEvent) {
+    const taskId = Number(String(event.active.id).replace("task-", ""));
+    setBoardError(null);
+    setActiveTaskId(Number.isFinite(taskId) ? taskId : null);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveTaskId(null);
+    if (!event.over) return;
+
+    const taskId = Number(String(event.active.id).replace("task-", ""));
+    const targetStatus = COLUMNS.find(
+      (column) => `status-${column.status}` === String(event.over?.id),
+    )?.status;
+    const task = allTasks.find((candidate) => candidate.id === taskId);
+    if (!task || !targetStatus || task.status === targetStatus) return;
+
+    if (!NEXT_MOVES[task.status].some((move) => move.to === targetStatus)) {
+      setBoardError(`Task cannot move from ${task.status.replace("_", " ")} to ${targetStatus.replace("_", " ")}`);
+      return;
+    }
+    changeTaskStatus(task, targetStatus);
+  }
+
+  const activeTask = allTasks.find((task) => task.id === activeTaskId) ?? null;
+
   return (
-    <div>
+    <div className="task-board">
       <div className="page-header">
         <span className="muted">
           Showing:{" "}
@@ -188,6 +427,10 @@ export function TaskBoard({
           <label>
             Title
             <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
+          </label>
+          <label>
+            Description
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
           </label>
           <label>
             Stage
@@ -210,17 +453,28 @@ export function TaskBoard({
               ))}
             </select>
           </label>
-          <label>
-            Assignee
-            <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-              <option value="">Unassigned</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.fullName}
-                </option>
-              ))}
-            </select>
-          </label>
+          {canManage ? (
+            <label>
+              Assignee
+              <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                <option value="">Unassigned</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.fullName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={assignToMe}
+                onChange={(e) => setAssignToMe(e.target.checked)}
+              />
+              Assign to me
+            </label>
+          )}
           <label>
             Due date
             <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
@@ -246,6 +500,15 @@ export function TaskBoard({
           <TaskPhotos taskId={photosTask.id} projectId={projectId} canUpload={canUploadPhotos} />
         )}
       </Modal>
+
+      <TaskEditorModal
+        task={editingTask}
+        projectId={projectId}
+        stages={stages}
+        assignees={users}
+        canAssign={canManage}
+        onClose={() => setEditingTask(null)}
+      />
 
       <div className="board-toolbar">
         <input
@@ -299,82 +562,108 @@ export function TaskBoard({
       </div>
 
       {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
+      {boardError && <p className="form-error board-error" role="alert">{boardError}</p>}
 
-      <div className="board">
-        {COLUMNS.map((col) => {
-          const colTasks = tasks.filter((t) => t.status === col.status);
-          return (
-            <div key={col.status} className="board-column">
-              <div className="board-column-header">
-                {col.label} <span className="board-count">{colTasks.length}</span>
+      {canManage ? (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={pointerWithin}
+          onDragStart={handleDragStart}
+          onDragCancel={() => setActiveTaskId(null)}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="board">
+            {COLUMNS.map((column) => {
+              const columnTasks = tasks.filter((task) => task.status === column.status);
+              return (
+                <ManagerBoardColumn
+                  key={column.status}
+                  status={column.status}
+                  label={column.label}
+                  count={columnTasks.length}
+                  activeStatus={activeTask?.status ?? null}
+                >
+                  {columnTasks.map((task) => (
+                    <ManagerTaskCard
+                      key={task.id}
+                      task={task}
+                      stageLabel={stageName(task.stageId) || "No stage"}
+                      assigneeLabel={
+                        task.assigneeUserId ? userName(task.assigneeUserId) || "Unassigned" : "Unassigned"
+                      }
+                      photos={photoCount(task.id)}
+                      statusPending={updateStatus.isPending}
+                      onMove={(status) => changeTaskStatus(task, status)}
+                      onEdit={() => setEditingTask(task)}
+                      onPhotos={() => setPhotosTaskId(task.id)}
+                    />
+                  ))}
+                </ManagerBoardColumn>
+              );
+            })}
+          </div>
+          <DragOverlay>
+            {activeTask && (
+              <div className="manager-task-drag-preview">
+                <span>Task #{activeTask.id}</span>
+                <strong>{activeTask.title}</strong>
               </div>
-              {colTasks.map((task) => (
-                <div key={task.id} className="task-card">
-                  <div className="task-card-title">{task.title}</div>
-                  <div className="task-card-meta">
-                    <span className={`priority priority-${task.priority.toLowerCase()}`}>
-                      {task.priority}
-                    </span>
-                    {stageName(task.stageId) && (
-                      <span className="stage-badge">{stageName(task.stageId)}</span>
-                    )}
-                    <span className="muted">
-                      {task.assigneeUserId ? userName(task.assigneeUserId) : "unassigned"}
-                    </span>
-                    {task.dueDate && <span className="task-due muted">📅 {formatDue(task.dueDate)}</span>}
-                  </div>
-                  <div className="task-card-actions">
-                    {NEXT_MOVES[task.status].map((move) => (
+            )}
+          </DragOverlay>
+        </DndContext>
+      ) : (
+        <div className="board">
+          {COLUMNS.map((column) => {
+            const columnTasks = tasks.filter((task) => task.status === column.status);
+            return (
+              <div
+                key={column.status}
+                className={`board-column board-column-${column.status.toLowerCase()}`}
+              >
+                <div className="board-column-header">
+                  {column.label} <span className="board-count">{columnTasks.length}</span>
+                </div>
+                {columnTasks.map((task) => (
+                  <div key={task.id} className="task-card">
+                    <div className="task-card-title">{task.title}</div>
+                    <div className="task-card-meta">
+                      <span className={`priority priority-${task.priority.toLowerCase()}`}>
+                        {task.priority}
+                      </span>
+                      {stageName(task.stageId) && (
+                        <span className="stage-badge">{stageName(task.stageId)}</span>
+                      )}
+                      <span className="muted">
+                        {task.assigneeUserId ? userName(task.assigneeUserId) : "unassigned"}
+                      </span>
+                      {task.dueDate && <span className="task-due muted">{formatDue(task.dueDate)}</span>}
+                    </div>
+                    <div className="task-card-actions">
                       <button
-                        key={move.to}
                         type="button"
                         className="chip-button"
-                        onClick={() => updateStatus.mutate({ taskId: task.id, status: move.to })}
+                        onClick={() => setPhotosTaskId(task.id)}
                       >
-                        {move.label}
+                        Photos{photoCount(task.id) > 0 ? ` (${photoCount(task.id)})` : ""}
                       </button>
-                    ))}
-                    <select
-                      className="inline-select task-assignee-select"
-                      value={
-                        users.some((u) => u.id === task.assigneeUserId)
-                          ? String(task.assigneeUserId)
-                          : ""
-                      }
-                      onChange={(e) => {
-                        if (e.target.value) handleAssign(task, Number(e.target.value));
-                      }}
-                      disabled={assignTask.isPending}
-                    >
-                      <option value="">Assign worker…</option>
-                      {users.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.fullName}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="chip-button"
-                      onClick={() => setPhotosTaskId(task.id)}
-                    >
-                      📷 {photoCount(task.id) || "Photos"}
-                    </button>
-                    <button
-                      type="button"
-                      className="chip-button danger"
-                      onClick={() => deleteTask.mutate(task.id)}
-                    >
-                      Delete
-                    </button>
+                      {task.createdByUserId === user?.userId && (
+                        <button
+                          type="button"
+                          className="chip-button"
+                          onClick={() => setEditingTask(task)}
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
-              {colTasks.length === 0 && <p className="muted board-empty">—</p>}
-            </div>
-          );
-        })}
-      </div>
+                ))}
+                {columnTasks.length === 0 && <p className="muted board-empty">—</p>}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

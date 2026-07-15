@@ -26,7 +26,7 @@ public class TimeLogService {
                 request.taskId(),
                 request.minutes(),
                 date,
-                request.note()
+                request.note().trim()
         );
         return TimeLogResponse.from(timeLogRepository.save(log));
     }
@@ -48,5 +48,34 @@ public class TimeLogService {
         return timeLogRepository.findTop20ByUserIdOrderByWorkDateDescCreatedAtDesc(userId).stream()
                 .map(TimeLogResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimeLogResponse> today(Long userId) {
+        return timeLogRepository.findByUserIdAndWorkDateOrderByCreatedAtDesc(userId, LocalDate.now()).stream()
+                .map(TimeLogResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public TimeLogResponse updateToday(Long id, Long userId, UpdateTimeLogRequest request) {
+        TimeLog log = findOwnedToday(id, userId);
+        log.updateMinutes(request.minutes());
+        return TimeLogResponse.from(timeLogRepository.save(log));
+    }
+
+    @Transactional
+    public void deleteToday(Long id, Long userId) {
+        timeLogRepository.delete(findOwnedToday(id, userId));
+    }
+
+    private TimeLog findOwnedToday(Long id, Long userId) {
+        TimeLog log = timeLogRepository.findById(id)
+                .filter(candidate -> candidate.getUserId().equals(userId))
+                .orElseThrow(() -> new TimeLogNotFoundException(id));
+        if (!log.getWorkDate().equals(LocalDate.now())) {
+            throw new InvalidTimeLogCorrectionException("Only today's time entries can be changed");
+        }
+        return log;
     }
 }

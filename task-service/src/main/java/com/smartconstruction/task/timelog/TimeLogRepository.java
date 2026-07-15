@@ -11,6 +11,8 @@ public interface TimeLogRepository extends JpaRepository<TimeLog, Long> {
 
     List<TimeLog> findTop20ByUserIdOrderByWorkDateDescCreatedAtDesc(Long userId);
 
+    List<TimeLog> findByUserIdAndWorkDateOrderByCreatedAtDesc(Long userId, LocalDate workDate);
+
     @Query("select coalesce(sum(t.minutes), 0) from TimeLog t "
             + "where t.userId = :userId and t.workDate between :from and :to")
     long sumMinutes(@Param("userId") Long userId,

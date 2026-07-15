@@ -17,15 +17,16 @@ export function MembersSection({
 }) {
   const membersQuery = useProjectMembers(projectId);
   const availableWorkersQuery = useAvailableWorkers(projectId, canManage);
+  const members = membersQuery.data ?? [];
   const availableWorkerIds = (availableWorkersQuery.data ?? []).map((worker) => worker.userId);
-  const usersQuery = useWorkerUsers(availableWorkerIds);
+  const workerIds = [...members.map((member) => member.userId), ...availableWorkerIds];
+  const usersQuery = useWorkerUsers(workerIds);
   const addMember = useAddMember(projectId);
   const removeMember = useRemoveMember(projectId);
 
   const [selected, setSelected] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const members = membersQuery.data ?? [];
   const users = usersQuery.data ?? [];
 
   const userById = (id: number) => users.find((u) => u.id === id);

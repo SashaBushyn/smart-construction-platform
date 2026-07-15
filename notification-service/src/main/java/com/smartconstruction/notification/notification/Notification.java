@@ -43,6 +43,9 @@ public class Notification {
     @Column(name = "sent_at")
     private Instant sentAt;
 
+    @Column(name = "read_at")
+    private Instant readAt;
+
     protected Notification() {
         // JPA
     }
@@ -101,5 +104,9 @@ public class Notification {
 
     public Instant getSentAt() {
         return sentAt;
+    }
+
+    public Instant getReadAt() {
+        return readAt;
     }
 }

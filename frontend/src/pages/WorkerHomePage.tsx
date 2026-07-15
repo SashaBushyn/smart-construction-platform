@@ -3,14 +3,27 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useProjects } from "../api/useProjects";
 import { useStages } from "../api/useStages";
-import { useProjectTasks, useCompleteTask } from "../api/useTasks";
+import {
+  useWorkerTasks,
+  useProjectTaskCounts,
+  useCompleteTask,
+  useCreateTask,
+} from "../api/useTasks";
 import { useProjectDocuments } from "../api/useDocuments";
-import { useTimeSummary, useLogTime } from "../api/useTimeLogs";
+import {
+  useTimeSummary,
+  useLogTime,
+  useDeleteTimeLog,
+  useTodayTimeLogs,
+  useUpdateTimeLog,
+} from "../api/useTimeLogs";
 import { STATUS_LABELS } from "../lib/statusLabels";
-import type { Task } from "../api/tasks";
+import { TASK_PRIORITIES, type Task, type TaskPriority } from "../api/tasks";
+import type { TimeLog } from "../api/timelogs";
 import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "../components/Modal";
 import { TaskPhotos } from "../components/TaskPhotos";
+import { TaskEditorModal } from "../components/TaskEditorModal";
 
 function formatMinutes(mins: number): string {
   const h = Math.floor(mins / 60);
@@ -26,6 +39,10 @@ function formatClock(totalSeconds: number): string {
   return `${h}:${m}:${s}`;
 }
 
+function formatLogTime(value: string): string {
+  return new Date(value).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
 // Дедлайн: парсимо Y-M-D як локальну дату, щоб не було зсуву на день
 function formatDue(d: string): string {
   const [y, m, day] = d.split("-").map(Number);
@@ -33,13 +50,12 @@ function formatDue(d: string): string {
 }
 
 const COMPLETED_DAYS_KEY = "worker.completedDays";
-type CompletedDays = 2 | 3 | 4 | 5 | "all";
+type CompletedDays = 3 | 4 | 5;
 
 function loadCompletedDays(): CompletedDays {
   const saved = localStorage.getItem(COMPLETED_DAYS_KEY);
-  if (saved === "all") return "all";
   const n = Number(saved);
-  return n === 2 || n === 4 || n === 5 ? n : 3;
+  return n === 4 || n === 5 ? n : 3;
 }
 
 export function WorkerHomePage() {
@@ -47,15 +63,21 @@ export function WorkerHomePage() {
   const projectsQuery = useProjects();
   const summaryQuery = useTimeSummary();
   const logTime = useLogTime();
+  const todayLogsQuery = useTodayTimeLogs();
+  const updateTimeLog = useUpdateTimeLog();
+  const deleteTimeLog = useDeleteTimeLog();
 
   const projects = projectsQuery.data?.content ?? [];
   const currentProject = projects[0] ?? null;
   const projectId = currentProject?.id ?? 0;
+  const [completedDays, setCompletedDays] = useState<CompletedDays>(loadCompletedDays);
 
-  const tasksQuery = useProjectTasks(projectId);
+  const tasksQuery = useWorkerTasks(projectId, completedDays);
+  const taskCountsQuery = useProjectTaskCounts(projectId);
   const stagesQuery = useStages(projectId);
   const docsQuery = useProjectDocuments(projectId);
   const completeTask = useCompleteTask(projectId);
+  const createTask = useCreateTask(projectId);
 
   const tasks = projectId ? (tasksQuery.data ?? []) : [];
   const stages = projectId ? (stagesQuery.data ?? []) : [];
@@ -63,32 +85,28 @@ export function WorkerHomePage() {
   const stageName = (id: number | null) =>
     id == null ? null : (stages.find((s) => s.id === id)?.name ?? null);
 
-  const doneCount = tasks.filter((t) => t.status === "DONE").length;
-  const progress = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+  const completedTasks = tasks
+    .filter((t) => t.status === "DONE")
+    .sort((a, b) => {
+      const aCompletedAt = new Date(a.completedAt ?? a.updatedAt).getTime();
+      const bCompletedAt = new Date(b.completedAt ?? b.updatedAt).getTime();
+      return aCompletedAt - bCompletedAt;
+    });
+  const taskCounts = taskCountsQuery.data;
+  const totalCount = taskCounts?.total ?? tasks.length;
+  const doneCount = taskCounts?.done ?? completedTasks.length;
+  const progress = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
   const openMine = tasks.filter((t) => t.assigneeUserId === user?.userId && t.status !== "DONE").length;
   const photoCount = (taskId: number) =>
     docs.filter((d) => d.taskId === taskId && d.mimeType?.startsWith("image/")).length;
 
   const toDoTasks = tasks.filter((t) => t.status !== "DONE");
-  const completedTasks = tasks.filter((t) => t.status === "DONE");
-
-  // Фільтр давності лише для завершених (за датою створення), щоб не накопичувалась історія
-  const [completedDays, setCompletedDays] = useState<CompletedDays>(loadCompletedDays);
+  const visibleTasks = [...toDoTasks, ...completedTasks];
 
   function changeCompletedDays(value: CompletedDays) {
     setCompletedDays(value);
     localStorage.setItem(COMPLETED_DAYS_KEY, String(value));
   }
-
-  const visibleCompleted =
-    completedDays === "all"
-      ? completedTasks
-      : completedTasks.filter((t) => {
-          const cutoff = new Date();
-          cutoff.setHours(0, 0, 0, 0);
-          cutoff.setDate(cutoff.getDate() - (completedDays - 1));
-          return new Date(t.createdAt).getTime() >= cutoff.getTime();
-        });
 
   // Клієнтський секундомір; на Stop логить витрачений час у поточний проєкт
   const [seconds, setSeconds] = useState(0);
@@ -122,24 +140,119 @@ export function WorkerHomePage() {
     }
   }
 
-  // Ручний запис часу (години + хвилини)
+  // Додавання пропущеного часу через окремий діалог
+  const [addTimeOpen, setAddTimeOpen] = useState(false);
   const [manualHours, setManualHours] = useState("");
   const [manualMins, setManualMins] = useState("");
-  const [manualMsg, setManualMsg] = useState<string | null>(null);
+  const [manualNote, setManualNote] = useState("");
+  const [manualError, setManualError] = useState<string | null>(null);
   const [photosTaskId, setPhotosTaskId] = useState<number | null>(null);
+  const [editingTimeLog, setEditingTimeLog] = useState<TimeLog | null>(null);
+  const [editHours, setEditHours] = useState("");
+  const [editMins, setEditMins] = useState("");
+  const [editTimeError, setEditTimeError] = useState<string | null>(null);
+  const [deletingTimeLog, setDeletingTimeLog] = useState<TimeLog | null>(null);
+  const [deleteTimeError, setDeleteTimeError] = useState<string | null>(null);
+  const [addTaskOpen, setAddTaskOpen] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskDescription, setNewTaskDescription] = useState("");
+  const [newTaskStage, setNewTaskStage] = useState("");
+  const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>("MEDIUM");
+  const [newTaskDueDate, setNewTaskDueDate] = useState("");
+  const [newTaskAssignToMe, setNewTaskAssignToMe] = useState(false);
+  const [newTaskError, setNewTaskError] = useState<string | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   async function handleManualLog(e: FormEvent) {
     e.preventDefault();
-    setManualMsg(null);
-    const minutes = (Number(manualHours) || 0) * 60 + (Number(manualMins) || 0);
-    if (minutes <= 0 || !projectId) return;
+    setManualError(null);
+    const hours = Number(manualHours) || 0;
+    const mins = Number(manualMins) || 0;
+    const minutes = hours * 60 + mins;
+    const note = manualNote.trim();
+    if (hours < 0 || mins < 0 || mins > 59 || minutes < 1 || minutes > 24 * 60) {
+      setManualError("Enter a duration between 1 minute and 24 hours.");
+      return;
+    }
+    if (!note) {
+      setManualError("Explain why this time is being added.");
+      return;
+    }
+    if (!projectId) return;
     try {
-      await logTime.mutateAsync({ projectId, minutes, note: "Manual" });
+      await logTime.mutateAsync({ projectId, minutes, note });
       setManualHours("");
       setManualMins("");
-      setManualMsg(`Logged ${formatMinutes(minutes)}.`);
+      setManualNote("");
+      setAddTimeOpen(false);
+      setTimerMsg(`Added ${formatMinutes(minutes)} to today's time.`);
     } catch (err) {
-      setManualMsg(getApiErrorMessage(err, "Failed to log time"));
+      setManualError(getApiErrorMessage(err, "Failed to add time entry"));
+    }
+  }
+
+  function openTimeCorrection(log: TimeLog) {
+    setEditingTimeLog(log);
+    setEditHours(String(Math.floor(log.minutes / 60)));
+    setEditMins(String(log.minutes % 60));
+    setEditTimeError(null);
+  }
+
+  async function handleTimeCorrection(e: FormEvent) {
+    e.preventDefault();
+    if (!editingTimeLog) return;
+    setEditTimeError(null);
+    const hours = Number(editHours) || 0;
+    const mins = Number(editMins) || 0;
+    const minutes = hours * 60 + mins;
+    if (hours < 0 || mins < 0 || mins > 59 || minutes < 1 || minutes > 24 * 60) {
+      setEditTimeError("Enter a duration between 1 minute and 24 hours.");
+      return;
+    }
+    try {
+      await updateTimeLog.mutateAsync({ id: editingTimeLog.id, minutes });
+      setEditingTimeLog(null);
+      setTimerMsg(`Today's entry corrected to ${formatMinutes(minutes)}.`);
+    } catch (err) {
+      setEditTimeError(getApiErrorMessage(err, "Failed to correct time entry"));
+    }
+  }
+
+  async function handleDeleteTimeLog() {
+    if (!deletingTimeLog) return;
+    setDeleteTimeError(null);
+    try {
+      await deleteTimeLog.mutateAsync(deletingTimeLog.id);
+      setDeletingTimeLog(null);
+      setTimerMsg("Today's entry deleted.");
+    } catch (err) {
+      setDeleteTimeError(getApiErrorMessage(err, "Failed to delete time entry"));
+    }
+  }
+
+  async function handleCreateTask(e: FormEvent) {
+    e.preventDefault();
+    if (!projectId) return;
+    setNewTaskError(null);
+    try {
+      await createTask.mutateAsync({
+        projectId,
+        title: newTaskTitle.trim(),
+        description: newTaskDescription.trim(),
+        stageId: newTaskStage ? Number(newTaskStage) : null,
+        priority: newTaskPriority,
+        dueDate: newTaskDueDate || null,
+        assigneeUserId: newTaskAssignToMe ? user?.userId : null,
+      });
+      setNewTaskTitle("");
+      setNewTaskDescription("");
+      setNewTaskStage("");
+      setNewTaskPriority("MEDIUM");
+      setNewTaskDueDate("");
+      setNewTaskAssignToMe(false);
+      setAddTaskOpen(false);
+    } catch (err) {
+      setNewTaskError(getApiErrorMessage(err, "Failed to create task"));
     }
   }
 
@@ -165,13 +278,20 @@ export function WorkerHomePage() {
             </span>
           </span>
         </label>
-        <button
-          type="button"
-          className="chip-button check-task-photos"
-          onClick={() => setPhotosTaskId(t.id)}
-        >
-          📷 {photoCount(t.id) || "Photos"}
-        </button>
+        <span className="check-task-actions">
+          <button
+            type="button"
+            className="chip-button check-task-photos"
+            onClick={() => setPhotosTaskId(t.id)}
+          >
+            📷 {photoCount(t.id) || "Photos"}
+          </button>
+          {t.createdByUserId === user?.userId && (
+            <button type="button" className="chip-button" onClick={() => setEditingTask(t)}>
+              Edit
+            </button>
+          )}
+        </span>
       </li>
     );
   }
@@ -216,51 +336,47 @@ export function WorkerHomePage() {
               </section>
 
               {/* Чек-лист задач */}
-              <div className="page-header" style={{ marginTop: "1.5rem" }}>
+              <div className="page-header worker-task-header" style={{ marginTop: "1.5rem" }}>
                 <h2>My tasks</h2>
-                <span className="muted">{doneCount} / {tasks.length} done</span>
-              </div>
-
-              {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
-              {!tasksQuery.isLoading && tasks.length === 0 && <p className="muted">No tasks yet.</p>}
-
-              {toDoTasks.length > 0 && <ul className="check-list">{toDoTasks.map(renderTask)}</ul>}
-              {!tasksQuery.isLoading && toDoTasks.length === 0 && tasks.length > 0 && (
-                <p className="muted">All done — nice work! 🎉</p>
-              )}
-
-              {completedTasks.length > 0 && (
-                <>
-                  <div className="check-completed-head-row">
-                    <h3 className="check-completed-head muted">
-                      Completed ({visibleCompleted.length}
-                      {completedDays !== "all" && visibleCompleted.length !== completedTasks.length
-                        ? ` of ${completedTasks.length}`
-                        : ""}
-                      )
-                    </h3>
+                <div className="worker-task-header-actions">
+                  <span className="muted">{doneCount} / {totalCount} done</span>
+                  {doneCount > 0 && (
                     <select
                       className="inline-select"
+                      aria-label="Completed task history"
                       value={String(completedDays)}
                       onChange={(e) =>
-                        changeCompletedDays(
-                          e.target.value === "all" ? "all" : (Number(e.target.value) as CompletedDays),
-                        )
+                        changeCompletedDays(Number(e.target.value) as CompletedDays)
                       }
                     >
-                      <option value="2">Last 2 days</option>
                       <option value="3">Last 3 days</option>
                       <option value="4">Last 4 days</option>
                       <option value="5">Last 5 days</option>
-                      <option value="all">All</option>
                     </select>
-                  </div>
-                  {visibleCompleted.length > 0 ? (
-                    <ul className="check-list check-list-done">{visibleCompleted.map(renderTask)}</ul>
-                  ) : (
-                    <p className="muted">No tasks completed in this window.</p>
                   )}
-                </>
+                  <button
+                    type="button"
+                    className="button-primary worker-add-task"
+                    onClick={() => {
+                      setNewTaskError(null);
+                      setAddTaskOpen(true);
+                    }}
+                  >
+                    Add task
+                  </button>
+                </div>
+              </div>
+
+              {tasksQuery.isLoading && <p className="muted">Loading tasks…</p>}
+              {!tasksQuery.isLoading && !taskCountsQuery.isLoading && totalCount === 0 && (
+                <p className="muted">No tasks yet.</p>
+              )}
+
+              {visibleTasks.length > 0 && (
+                <ul className="check-list">{visibleTasks.map(renderTask)}</ul>
+              )}
+              {!tasksQuery.isLoading && visibleTasks.length === 0 && totalCount > 0 && (
+                <p className="muted">No active or recently completed tasks.</p>
               )}
             </div>
 
@@ -293,45 +409,66 @@ export function WorkerHomePage() {
                 </div>
                 {timerMsg && <p className="muted time-msg">{timerMsg}</p>}
 
-                <form onSubmit={handleManualLog} className="time-manual">
-                  <div className="time-manual-label muted">Log time manually</div>
-                  <div className="time-manual-row">
-                    <div className="time-manual-field">
-                      <input
-                        type="number"
-                        min="0"
-                        value={manualHours}
-                        onChange={(e) => setManualHours(e.target.value)}
-                        placeholder="0"
-                      />
-                      <span>h</span>
-                    </div>
-                    <div className="time-manual-field">
-                      <input
-                        type="number"
-                        min="0"
-                        max="59"
-                        value={manualMins}
-                        onChange={(e) => setManualMins(e.target.value)}
-                        placeholder="0"
-                      />
-                      <span>m</span>
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={(!manualHours && !manualMins) || logTime.isPending}
-                    >
-                      Log
-                    </button>
-                  </div>
-                  {manualMsg && <p className="muted time-msg">{manualMsg}</p>}
-                </form>
+                <button
+                  type="button"
+                  className="button-secondary time-add-entry"
+                  onClick={() => {
+                    setManualError(null);
+                    setAddTimeOpen(true);
+                  }}
+                >
+                  ＋ Add time entry
+                </button>
 
                 <dl className="time-totals">
                   <div><dt>Today</dt><dd>{summary ? formatMinutes(summary.todayMinutes) : "—"}</dd></div>
                   <div><dt>This week</dt><dd>{summary ? formatMinutes(summary.weekMinutes) : "—"}</dd></div>
                   <div><dt>This month</dt><dd>{summary ? formatMinutes(summary.monthMinutes) : "—"}</dd></div>
                 </dl>
+
+                <div className="today-logs">
+                  <div className="today-logs-heading">Today's entries</div>
+                  {todayLogsQuery.isLoading && <p className="muted time-msg">Loading entries…</p>}
+                  {!todayLogsQuery.isLoading && (todayLogsQuery.data?.length ?? 0) === 0 && (
+                    <p className="muted time-msg">No time logged today.</p>
+                  )}
+                  {(todayLogsQuery.data?.length ?? 0) > 0 && (
+                    <ul className="today-log-list">
+                      {todayLogsQuery.data?.map((entry) => (
+                        <li key={entry.id} className="today-log-item">
+                          <span className="today-log-details">
+                            <span>{entry.note || "Time entry"}</span>
+                            <span className="muted">{formatLogTime(entry.createdAt)}</span>
+                          </span>
+                          <strong>{formatMinutes(entry.minutes)}</strong>
+                          <span className="today-log-actions">
+                            <button
+                              type="button"
+                              className="today-log-action"
+                              aria-label={`Edit ${entry.note || "time entry"} at ${formatLogTime(entry.createdAt)}`}
+                              title="Correct time"
+                              onClick={() => openTimeCorrection(entry)}
+                            >
+                              ✎
+                            </button>
+                            <button
+                              type="button"
+                              className="today-log-action danger"
+                              aria-label={`Delete ${entry.note || "time entry"} at ${formatLogTime(entry.createdAt)}`}
+                              title="Delete time entry"
+                              onClick={() => {
+                                setDeleteTimeError(null);
+                                setDeletingTimeLog(entry);
+                              }}
+                            >
+                              🗑
+                            </button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </section>
 
               <section className="card">
@@ -351,6 +488,222 @@ export function WorkerHomePage() {
             title={photosTask ? `Photos · ${photosTask.title}` : "Photos"}
           >
             {photosTask && <TaskPhotos taskId={photosTask.id} projectId={projectId} canUpload />}
+          </Modal>
+
+          <Modal open={addTaskOpen} onClose={() => setAddTaskOpen(false)} title="Add task">
+            <form className="form" onSubmit={handleCreateTask}>
+              <label>
+                Title
+                <input
+                  value={newTaskTitle}
+                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                  required
+                  autoFocus
+                />
+              </label>
+              <label>
+                Description
+                <textarea
+                  value={newTaskDescription}
+                  onChange={(e) => setNewTaskDescription(e.target.value)}
+                  rows={3}
+                />
+              </label>
+              <label>
+                Stage
+                <select value={newTaskStage} onChange={(e) => setNewTaskStage(e.target.value)}>
+                  <option value="">No stage</option>
+                  {stages.map((stage) => (
+                    <option key={stage.id} value={stage.id}>
+                      {stage.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Priority
+                <select
+                  value={newTaskPriority}
+                  onChange={(e) => setNewTaskPriority(e.target.value as TaskPriority)}
+                >
+                  {TASK_PRIORITIES.map((priority) => (
+                    <option key={priority} value={priority}>
+                      {priority}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Due date
+                <input
+                  type="date"
+                  value={newTaskDueDate}
+                  onChange={(e) => setNewTaskDueDate(e.target.value)}
+                />
+              </label>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={newTaskAssignToMe}
+                  onChange={(e) => setNewTaskAssignToMe(e.target.checked)}
+                />
+                Assign to me
+              </label>
+              {newTaskError && <p className="form-error">{newTaskError}</p>}
+              <div className="form-actions">
+                <button type="submit" disabled={createTask.isPending}>
+                  {createTask.isPending ? "Adding…" : "Add task"}
+                </button>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => setAddTaskOpen(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </Modal>
+
+          <TaskEditorModal
+            task={editingTask}
+            projectId={projectId}
+            stages={stages}
+            onClose={() => setEditingTask(null)}
+          />
+
+          <Modal
+            open={editingTimeLog != null}
+            onClose={() => setEditingTimeLog(null)}
+            title="Correct today's time"
+          >
+            <form className="form" onSubmit={handleTimeCorrection}>
+              <div className="time-edit-fields">
+                <label>
+                  Hours
+                  <input
+                    type="number"
+                    min="0"
+                    max="24"
+                    value={editHours}
+                    onChange={(e) => setEditHours(e.target.value)}
+                    autoFocus
+                  />
+                </label>
+                <label>
+                  Minutes
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    value={editMins}
+                    onChange={(e) => setEditMins(e.target.value)}
+                  />
+                </label>
+              </div>
+              {editTimeError && <p className="form-error">{editTimeError}</p>}
+              <div className="form-actions">
+                <button type="submit" disabled={updateTimeLog.isPending}>
+                  {updateTimeLog.isPending ? "Saving…" : "Save correction"}
+                </button>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => setEditingTimeLog(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal
+            open={addTimeOpen}
+            onClose={() => setAddTimeOpen(false)}
+            title="Add time entry"
+          >
+            <form className="form" onSubmit={handleManualLog}>
+              <div className="time-edit-fields">
+                <label>
+                  Hours
+                  <input
+                    type="number"
+                    min="0"
+                    max="24"
+                    value={manualHours}
+                    onChange={(e) => setManualHours(e.target.value)}
+                    placeholder="0"
+                    autoFocus
+                  />
+                </label>
+                <label>
+                  Minutes
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    value={manualMins}
+                    onChange={(e) => setManualMins(e.target.value)}
+                    placeholder="0"
+                  />
+                </label>
+              </div>
+              <label>
+                Reason for adding time
+                <textarea
+                  value={manualNote}
+                  onChange={(e) => setManualNote(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  placeholder="For example: forgot to start the timer"
+                  required
+                />
+              </label>
+              {manualError && <p className="form-error">{manualError}</p>}
+              <div className="form-actions">
+                <button type="submit" disabled={logTime.isPending}>
+                  {logTime.isPending ? "Adding…" : "Add time"}
+                </button>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => setAddTimeOpen(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal
+            open={deletingTimeLog != null}
+            onClose={() => setDeletingTimeLog(null)}
+            title="Delete time entry"
+          >
+            <div className="form">
+              <p>
+                Delete {deletingTimeLog?.note?.toLowerCase() || "this"} entry of{" "}
+                {deletingTimeLog ? formatMinutes(deletingTimeLog.minutes) : ""}? This cannot be undone.
+              </p>
+              {deleteTimeError && <p className="form-error">{deleteTimeError}</p>}
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="button-secondary button-danger"
+                  onClick={handleDeleteTimeLog}
+                  disabled={deleteTimeLog.isPending}
+                >
+                  {deleteTimeLog.isPending ? "Deleting…" : "Delete"}
+                </button>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => setDeletingTimeLog(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           </Modal>
         </>
       )}

@@ -1,6 +1,7 @@
 import { Outlet, Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { NotificationBell } from "./NotificationBell";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 // Ініціали для аватара
 function initialsOf(name: string): string {
@@ -32,14 +33,17 @@ export function Layout() {
           <Link to="/" className="brand auth-brand">
             🏗️ Smart Construction
           </Link>
-          <nav className="auth-nav">
-            <Link to="/login" className="button-secondary">
-              Sign in
-            </Link>
-            <Link to="/register" className="button-primary">
-              Create account
-            </Link>
-          </nav>
+          <div className="auth-header-actions">
+            <ThemeSwitcher />
+            <nav className="auth-nav">
+              <Link to="/login" className="button-secondary">
+                Sign in
+              </Link>
+              <Link to="/register" className="button-primary">
+                Create account
+              </Link>
+            </nav>
+          </div>
         </header>
         <main className="auth-main">
           <Outlet />
@@ -62,6 +66,9 @@ export function Layout() {
           <NavLink to="/projects" className={navLinkClass}>
             <span className="sidebar-icon">📁</span> Projects
           </NavLink>
+          <NavLink to="/calendar" className={navLinkClass}>
+            <span className="sidebar-icon">📅</span> Calendar
+          </NavLink>
           {user.role !== "WORKER" && user.role !== "CUSTOMER" && (
             <NavLink to="/team" className={navLinkClass}>
               <span className="sidebar-icon">👥</span> Team
@@ -75,6 +82,7 @@ export function Layout() {
         </nav>
 
         <div className="sidebar-footer">
+          <ThemeSwitcher />
           <NotificationBell />
           <div className="sidebar-user">
             <div className="sidebar-avatar">{initialsOf(user.fullName)}</div>

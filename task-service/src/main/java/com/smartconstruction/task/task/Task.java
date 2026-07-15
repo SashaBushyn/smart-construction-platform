@@ -37,6 +37,9 @@ public class Task {
     @Column(name = "assignee_user_id")
     private Long assigneeUserId;
 
+    @Column(name = "created_by_user_id", nullable = false, updatable = false)
+    private Long createdByUserId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TaskStatus status;
@@ -54,6 +57,9 @@ public class Task {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
     protected Task() {
         // JPA
     }
@@ -64,6 +70,7 @@ public class Task {
             String title,
             String description,
             Long assigneeUserId,
+            Long createdByUserId,
             TaskPriority priority,
             LocalDate dueDate
     ) {
@@ -72,6 +79,7 @@ public class Task {
         this.title = title;
         this.description = description;
         this.assigneeUserId = assigneeUserId;
+        this.createdByUserId = createdByUserId;
         this.status = TaskStatus.TODO;
         this.priority = priority != null ? priority : TaskPriority.MEDIUM;
         this.dueDate = dueDate;
@@ -131,11 +139,20 @@ public class Task {
         this.assigneeUserId = assigneeUserId;
     }
 
+    public Long getCreatedByUserId() {
+        return createdByUserId;
+    }
+
     public TaskStatus getStatus() {
         return status;
     }
 
     public void setStatus(TaskStatus status) {
+        if (status == TaskStatus.DONE && this.status != TaskStatus.DONE) {
+            completedAt = Instant.now();
+        } else if (status != TaskStatus.DONE) {
+            completedAt = null;
+        }
         this.status = status;
     }
 
@@ -161,5 +178,9 @@ public class Task {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Instant getCompletedAt() {
+        return completedAt;
     }
 }

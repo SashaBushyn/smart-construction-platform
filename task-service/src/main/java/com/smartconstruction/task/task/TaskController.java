@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -28,9 +29,19 @@ public class TaskController {
     }
 
     @PostMapping
-    public ResponseEntity<TaskResponse> create(@Valid @RequestBody CreateTaskRequest request) {
-        TaskResponse response = taskService.create(request);
+    public ResponseEntity<TaskResponse> create(
+            @Valid @RequestBody CreateTaskRequest request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        TaskResponse response = taskService.create(request, currentUser);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // Лічильники задач проєкту (для прогрес-бару/підсумків без завантаження списку).
+    // Літерал /count має пріоритет над /{id}, тож конфлікту нема.
+    @GetMapping("/count")
+    public ResponseEntity<TaskCountResponse> count(@RequestParam Long projectId) {
+        return ResponseEntity.ok(taskService.countByProject(projectId));
     }
 
     @GetMapping("/{id}")
@@ -44,8 +55,12 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TaskResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateTaskRequest request) {
-        return ResponseEntity.ok(taskService.update(id, request));
+    public ResponseEntity<TaskResponse> update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateTaskRequest request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return ResponseEntity.ok(taskService.update(id, request, currentUser));
     }
 
     @PatchMapping("/{id}/status")
@@ -76,8 +91,11 @@ public class TaskController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        taskService.delete(id);
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        taskService.delete(id, currentUser);
         return ResponseEntity.noContent().build();
     }
 }

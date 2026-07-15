@@ -10,11 +10,13 @@ public record TaskResponse(
         String title,
         String description,
         Long assigneeUserId,
+        Long createdByUserId,
         TaskStatus status,
         TaskPriority priority,
         LocalDate dueDate,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        Instant completedAt
 ) {
     public static TaskResponse from(Task task) {
         return new TaskResponse(
@@ -24,11 +26,13 @@ public record TaskResponse(
                 task.getTitle(),
                 task.getDescription(),
                 task.getAssigneeUserId(),
+                task.getCreatedByUserId(),
                 task.getStatus(),
                 task.getPriority(),
                 task.getDueDate(),
                 task.getCreatedAt(),
-                task.getUpdatedAt()
+                task.getUpdatedAt(),
+                task.getCompletedAt()
         );
     }
 }

@@ -10,7 +10,8 @@ public record NotificationResponse(
         NotificationChannel channel,
         NotificationStatus status,
         Instant createdAt,
-        Instant sentAt
+        Instant sentAt,
+        Instant readAt
 ) {
     public static NotificationResponse from(Notification n) {
         return new NotificationResponse(
@@ -21,7 +22,8 @@ public record NotificationResponse(
                 n.getChannel(),
                 n.getStatus(),
                 n.getCreatedAt(),
-                n.getSentAt()
+                n.getSentAt(),
+                n.getReadAt()
         );
     }
 }

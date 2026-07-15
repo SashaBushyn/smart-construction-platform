@@ -19,7 +19,7 @@ function formatDate(d: string): string {
 
 export function ProjectOverview({ projectId }: { projectId: number }) {
   const { data } = useProjectTasks(projectId);
-  const tasks = data ?? [];
+  const tasks = (data ?? []).filter((task) => task.status !== "CANCELED");
 
   const total = tasks.length;
   const done = tasks.filter((t) => t.status === "DONE").length;

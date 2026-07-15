@@ -91,4 +91,8 @@ public class TimeLog {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public void updateMinutes(Integer minutes) {
+        this.minutes = minutes;
+    }
 }
