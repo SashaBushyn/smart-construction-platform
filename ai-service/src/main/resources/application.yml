@@ -1,0 +1,37 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: ai-service
+  servlet:
+    multipart:
+      # фото для vision: піднімаємо ліміт, щоб приймати звичайні знімки з телефона
+      max-file-size: 15MB
+      max-request-size: 15MB
+
+app:
+  ai:
+    # який ШІ використовувати: claude | openai (перемикається в налаштуваннях бекенда)
+    provider: ${AI_PROVIDER:claude}
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      # Opus 4.8 — vision + structured output
+      model: ${ANTHROPIC_MODEL:claude-opus-4-8}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      # gpt-4o — vision + json_schema structured output
+      model: ${OPENAI_MODEL:gpt-4o}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

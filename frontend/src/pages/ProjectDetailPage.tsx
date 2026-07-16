@@ -14,6 +14,7 @@ import { TaskBoard } from "../components/TaskBoard";
 import { ProjectOverview } from "../components/ProjectOverview";
 import { MembersSection } from "../components/MembersSection";
 import { DocumentsSection } from "../components/DocumentsSection";
+import { AiAssistant } from "../components/AiAssistant";
 
 export function ProjectDetailPage() {
   const { id } = useParams();
@@ -34,6 +35,9 @@ export function ProjectDetailPage() {
 
   const [selectedManager, setSelectedManager] = useState("");
   const [managerMsg, setManagerMsg] = useState<string | null>(null);
+
+  // Модалка ШІ-асистента (диктування/фото → чернетки задач)
+  const [aiOpen, setAiOpen] = useState(false);
 
   // Модалка налаштувань проєкту
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -200,11 +204,25 @@ export function ProjectDetailPage() {
           <span className="badge">{STATUS_LABELS[project.status]}</span>
         </div>
         {canEdit && (
-          <button type="button" className="button-secondary" onClick={openSettings}>
-            ⚙ Project settings
-          </button>
+          <div className="header-actions">
+            <button type="button" onClick={() => setAiOpen(true)}>
+              ✨ AI assistant
+            </button>
+            <button type="button" className="button-secondary" onClick={openSettings}>
+              ⚙ Project settings
+            </button>
+          </div>
         )}
       </div>
+
+      {canEdit && (
+        <AiAssistant
+          projectId={projectId}
+          stages={stages}
+          open={aiOpen}
+          onClose={() => setAiOpen(false)}
+        />
+      )}
 
       <section className="card">
         <div className="info-row">

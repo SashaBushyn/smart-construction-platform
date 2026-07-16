@@ -24,6 +24,7 @@ import { getApiErrorMessage } from "../lib/errors";
 import { Modal } from "../components/Modal";
 import { TaskPhotos } from "../components/TaskPhotos";
 import { TaskEditorModal } from "../components/TaskEditorModal";
+import { AiAssistant } from "../components/AiAssistant";
 
 function formatMinutes(mins: number): string {
   const h = Math.floor(mins / 60);
@@ -162,6 +163,7 @@ export function WorkerHomePage() {
   const [newTaskAssignToMe, setNewTaskAssignToMe] = useState(false);
   const [newTaskError, setNewTaskError] = useState<string | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
 
   async function handleManualLog(e: FormEvent) {
     e.preventDefault();
@@ -354,6 +356,13 @@ export function WorkerHomePage() {
                       <option value="5">Last 5 days</option>
                     </select>
                   )}
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    onClick={() => setAiOpen(true)}
+                  >
+                    ✨ AI assistant
+                  </button>
                   <button
                     type="button"
                     className="button-primary worker-add-task"
@@ -570,6 +579,14 @@ export function WorkerHomePage() {
             projectId={projectId}
             stages={stages}
             onClose={() => setEditingTask(null)}
+          />
+
+          <AiAssistant
+            projectId={projectId}
+            stages={stages}
+            open={aiOpen}
+            onClose={() => setAiOpen(false)}
+            canCreateStages={false}
           />
 
           <Modal
