@@ -7,6 +7,7 @@ import type { AiDraft } from "../api/ai";
 import type { Stage } from "../api/stages";
 import { TASK_PRIORITIES, type TaskPriority } from "../api/tasks";
 import { useSpeechRecognition } from "../lib/useSpeechRecognition";
+import { imageToJpeg } from "../lib/imageToJpeg";
 import { getApiErrorMessage } from "../lib/errors";
 
 type Mode = "dictate" | "photo";
@@ -119,7 +120,6 @@ export function AiAssistant({
 
   async function handleGenerate() {
     setError(null);
-    const existingStageNames = stages.map((s) => s.name);
     try {
       if (mode === "dictate") {
         if (speech.listening) speech.stop();
@@ -128,8 +128,8 @@ export function AiAssistant({
           return;
         }
         const draft = await parseText.mutateAsync({
+          projectId,
           transcript: speech.transcript,
-          existingStages: existingStageNames,
         });
         loadDraft(draft);
       } else {
@@ -137,7 +137,15 @@ export function AiAssistant({
           setError("Choose a photo first");
           return;
         }
-        const draft = await parsePhoto.mutateAsync({ image: photo, existingStages: existingStageNames });
+        // Перекодовуємо у JPEG (формат + стиснення); HEIC у Chrome не декодується.
+        let jpeg: File;
+        try {
+          jpeg = await imageToJpeg(photo);
+        } catch {
+          setError("Couldn't read this image. Please upload a JPEG or PNG photo.");
+          return;
+        }
+        const draft = await parsePhoto.mutateAsync({ projectId, image: jpeg });
         loadDraft(draft);
       }
     } catch (err) {

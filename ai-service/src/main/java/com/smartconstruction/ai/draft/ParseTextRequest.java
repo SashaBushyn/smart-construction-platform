@@ -2,12 +2,9 @@ package com.smartconstruction.ai.draft;
 
 import jakarta.validation.constraints.NotBlank;
 
-import java.util.List;
-
-// Тіло запиту для надиктованого тексту. existingStages — назви наявних етапів
-// проєкту (фронт має їх під рукою), щоб Claude перевикористовував їх, а не плодив дублі.
+// Тіло запиту для надиктованого тексту. Project і existing stages визначаються
+// сервером із projectId у path, а не приймаються від клієнта.
 public record ParseTextRequest(
-        @NotBlank String transcript,
-        List<String> existingStages
+        @NotBlank String transcript
 ) {
 }

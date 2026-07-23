@@ -19,28 +19,29 @@ export type AiDraft = {
 
 // Надиктований у браузері текст → чернетка.
 export async function parseTasksFromText(
+  projectId: number,
   transcript: string,
-  existingStages: string[],
 ): Promise<AiDraft> {
-  const { data } = await apiClient.post<AiDraft>("/api/ai/tasks/from-text", {
-    transcript,
-    existingStages,
-  });
+  const { data } = await apiClient.post<AiDraft>(
+    `/api/ai/projects/${projectId}/tasks/from-text`,
+    { transcript },
+  );
   return data;
 }
 
-// Фото → чернетка (Claude vision).
+// Фото → чернетка через активний backend AI provider.
 export async function parseTasksFromPhoto(
+  projectId: number,
   image: File,
-  existingStages: string[],
 ): Promise<AiDraft> {
   const form = new FormData();
   form.append("image", image);
-  existingStages.forEach((name) => form.append("existingStages", name));
 
   // Content-Type: null — щоб браузер сам виставив multipart/form-data з boundary.
-  const { data } = await apiClient.post<AiDraft>("/api/ai/tasks/from-photo", form, {
-    headers: { "Content-Type": null },
-  });
+  const { data } = await apiClient.post<AiDraft>(
+    `/api/ai/projects/${projectId}/tasks/from-photo`,
+    form,
+    { headers: { "Content-Type": null } },
+  );
   return data;
 }

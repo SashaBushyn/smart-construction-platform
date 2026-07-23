@@ -1,5 +1,6 @@
 package com.smartconstruction.ai.draft;
 
+import com.smartconstruction.ai.client.ProjectContextProvider;
 import com.smartconstruction.ai.config.AiProperties;
 import org.springframework.stereotype.Service;
 
@@ -14,19 +15,29 @@ public class AiDraftService {
 
     private final Map<AiProvider, DraftGenerator> generators;
     private final AiProperties properties;
+    private final ProjectContextProvider projectContextProvider;
 
-    public AiDraftService(List<DraftGenerator> generatorList, AiProperties properties) {
+    public AiDraftService(
+            List<DraftGenerator> generatorList,
+            AiProperties properties,
+            ProjectContextProvider projectContextProvider
+    ) {
         this.generators = generatorList.stream()
                 .collect(Collectors.toMap(DraftGenerator::provider, Function.identity()));
         this.properties = properties;
+        this.projectContextProvider = projectContextProvider;
     }
 
-    public AiDraft fromText(String transcript, List<String> existingStages) {
-        return pick().fromText(transcript, existingStages);
+    public AiDraft fromText(Long projectId, String transcript) {
+        return pick().fromText(transcript, projectContextProvider.getAccessibleStageNames(projectId));
     }
 
-    public AiDraft fromImage(byte[] imageBytes, String contentType, List<String> existingStages) {
-        return pick().fromImage(imageBytes, contentType, existingStages);
+    public AiDraft fromImage(Long projectId, byte[] imageBytes, String contentType) {
+        return pick().fromImage(
+                imageBytes,
+                contentType,
+                projectContextProvider.getAccessibleStageNames(projectId)
+        );
     }
 
     private DraftGenerator pick() {

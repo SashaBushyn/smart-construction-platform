@@ -4,15 +4,15 @@ import { parseTasksFromText, parseTasksFromPhoto } from "./ai";
 // Диктування → чернетка.
 export function useParseFromText() {
   return useMutation({
-    mutationFn: ({ transcript, existingStages }: { transcript: string; existingStages: string[] }) =>
-      parseTasksFromText(transcript, existingStages),
+    mutationFn: ({ projectId, transcript }: { projectId: number; transcript: string }) =>
+      parseTasksFromText(projectId, transcript),
   });
 }
 
 // Фото → чернетка.
 export function useParseFromPhoto() {
   return useMutation({
-    mutationFn: ({ image, existingStages }: { image: File; existingStages: string[] }) =>
-      parseTasksFromPhoto(image, existingStages),
+    mutationFn: ({ projectId, image }: { projectId: number; image: File }) =>
+      parseTasksFromPhoto(projectId, image),
   });
 }
