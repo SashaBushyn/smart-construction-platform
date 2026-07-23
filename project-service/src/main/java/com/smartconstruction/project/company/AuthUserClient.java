@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import com.smartconstruction.security.InternalApiKey;
 
 import java.util.List;
 
@@ -19,6 +20,8 @@ public class AuthUserClient {
 
     public AuthUserClient(@Qualifier("loadBalancedRestClientBuilder") RestClient.Builder builder,
                           @Value("${internal.api-key}") String apiKey) {
+        // Fail-fast: сервіс не стартує з порожнім/слабким internal-ключем.
+        InternalApiKey.requireStrong(apiKey);
         this.restClient = builder.baseUrl("lb://AUTH-SERVICE").build();
         this.apiKey = apiKey;
     }

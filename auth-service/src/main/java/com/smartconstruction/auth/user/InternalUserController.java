@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import com.smartconstruction.security.InternalApiKey;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -27,6 +28,8 @@ public class InternalUserController {
 
     public InternalUserController(UserAdminService userAdminService,
                                   @Value("${internal.api-key}") String apiKey) {
+        // Fail-fast: сервіс не стартує з порожнім/слабким internal-ключем.
+        InternalApiKey.requireStrong(apiKey);
         this.userAdminService = userAdminService;
         this.expectedApiKey = apiKey.getBytes(StandardCharsets.UTF_8);
     }

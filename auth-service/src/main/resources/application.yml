@@ -38,4 +38,4 @@ management:
         include: health,info
 
 internal:
-  api-key: ${INTERNAL_API_KEY}
+  api-key: ${INTERNAL_API_KEY:}
