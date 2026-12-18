@@ -1,11 +1,5 @@
 package com.smartconstruction.security;
 
-/**
- * Fail-fast перевірка ключа міжсервісного /internal/** доступу. Викликається при
- * старті (у конструкторах бінів, що використовують ключ), тож сервіс не підніметься
- * без достатньо довгого ключа — це закриває сценарій, коли /internal
- * доступний ззовні зі спільним публічним ключем.
- */
 public final class InternalApiKey {
 
     private InternalApiKey() {

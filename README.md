@@ -28,6 +28,7 @@ The project is a Java/Spring Boot microservice monorepo with a React/TypeScript 
 ### Projects and work
 
 - Role-scoped project CRUD, manager transfer, project settings, and project metrics.
+- Project contacts for clients, general contractors, billing recipients, and other external contacts.
 - Project stages as selectable tiles with create/edit/delete controls, validated dates, and normalized positive ordering.
 - Optional task-to-stage and task-to-assignee relationships.
 - Manager Kanban with filters, compact cards, four statuses, and drag-and-drop between valid status transitions.
@@ -53,7 +54,7 @@ Each business service owns a separate PostgreSQL database. Cross-service identif
 | `api-gateway` | API routing and CORS | 8080 |
 | `auth-common` | Shared JWT validation and role model | library |
 | `auth-service` | Users, login, registration, refresh tokens, admin user lookup | 8081 |
-| `project-service` | Companies, invitations, teams, projects, stages, project members | 8082 |
+| `project-service` | Companies, invitations, teams, projects, contacts, stages, project members | 8082 |
 | `task-service` | Tasks, status workflow, assignments, task counts, time logs | 8083 |
 | `document-service` | Document metadata and MinIO-backed files/task photos | 8084 |
 | `notification-service` | Kafka consumers, in-app notifications, development email | 8085 |
@@ -66,7 +67,7 @@ Supporting infrastructure: PostgreSQL 16, Kafka 3.8 in KRaft mode, MinIO, MailHo
 | Database | Main data | Current Flyway versions |
 |---|---|---|
 | `auth_db` | `users` | V1-V2 |
-| `project_db` | `companies`, `company_members`, `invitations`, `projects`, `stages`, `project_members` | V1-V6 |
+| `project_db` | `companies`, `company_members`, `invitations`, `projects`, `project_contacts`, `stages`, `project_members` | V1-V7 |
 | `task_db` | `tasks`, `time_logs` | V1-V5 |
 | `document_db` | `documents` metadata; binaries are in MinIO | V1 |
 | `notification_db` | `notifications` and read state | V1-V2 |
@@ -87,7 +88,6 @@ Prerequisites: Java 21, Maven 3.9+, Node.js 20+, npm, and Docker with Compose v2
 
 ```bash
 cp .env.example .env
-# Fill the required settings in .env before starting Compose.
 docker compose up -d --build
 
 cd frontend
@@ -100,14 +100,16 @@ Open the frontend at [http://localhost:5173](http://localhost:5173). The API is 
 
 Set your own pgAdmin email and password, PostgreSQL passwords, and MinIO access key and secret in the root `.env`. Use `openssl rand -hex 32` for `INTERNAL_API_KEY` and `openssl rand -base64 32` for `JWT_SECRET`. Use the same JWT secret for all backend services. Rotating it invalidates existing sessions. Fresh databases have no preconfigured administrator. Use the registration screen to create a workspace owner.
 
-For an existing install, rotate the old credentials in the running services and databases as well. Updating `.env` alone does not change passwords stored in existing PostgreSQL or pgAdmin volumes.
-
-If your auth database already applied V2 before the removal of the seeded admin, back it up and run the following against that database. This updates only the known V2 checksum in Flyway's history. The next auth-service startup applies V3 and disables the seeded admin if it still has the old password.
+For an existing auth database, back it up and update the V2 Flyway checksum before starting auth-service.
 
 ```sql
 UPDATE flyway_schema_history
 SET checksum = -187639779
 WHERE version = '2' AND checksum = -1007554677 AND success = TRUE;
+
+UPDATE flyway_schema_history
+SET checksum = -2065558035
+WHERE version = '3' AND checksum = 1054192836 AND success = TRUE;
 ```
 
 Port `5173` is required by the current local CORS configuration. Full startup instructions, service URLs, curl examples, logs, and troubleshooting are in [HOW-TO-RUN-LOCAL.md](HOW-TO-RUN-LOCAL.md).

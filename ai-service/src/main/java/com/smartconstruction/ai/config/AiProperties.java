@@ -11,6 +11,9 @@ public class AiProperties {
     /** Активний провайдер: "claude" (за замовч.) або "openai". */
     private String provider = "claude";
 
+    /** Ліміт генерацій на одного користувача за хвилину (виклики Claude/OpenAI дорогі). */
+    private int rateLimitPerMinute = 20;
+
     private final ProviderConfig anthropic = new ProviderConfig();
     private final ProviderConfig openai = new ProviderConfig();
 
@@ -24,6 +27,14 @@ public class AiProperties {
 
     public void setProvider(String provider) {
         this.provider = provider;
+    }
+
+    public int getRateLimitPerMinute() {
+        return rateLimitPerMinute;
+    }
+
+    public void setRateLimitPerMinute(int rateLimitPerMinute) {
+        this.rateLimitPerMinute = rateLimitPerMinute;
     }
 
     public ProviderConfig getAnthropic() {

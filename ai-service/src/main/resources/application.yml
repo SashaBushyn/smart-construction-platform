@@ -14,6 +14,8 @@ app:
   ai:
     # який ШІ використовувати: claude | openai (перемикається в налаштуваннях бекенда)
     provider: ${AI_PROVIDER:claude}
+    # ліміт генерацій на користувача за хвилину (429 при перевищенні)
+    rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:20}
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
       # Opus 4.8 — vision + structured output

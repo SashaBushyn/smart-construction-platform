@@ -1,4 +1,3 @@
--- A fresh database has no seeded admin. Disable the legacy account if its password is unchanged.
 UPDATE users
 SET enabled = FALSE
 WHERE role = 'ADMIN'

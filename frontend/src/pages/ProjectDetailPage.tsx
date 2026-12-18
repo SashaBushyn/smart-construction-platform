@@ -15,6 +15,7 @@ import { ProjectOverview } from "../components/ProjectOverview";
 import { MembersSection } from "../components/MembersSection";
 import { DocumentsSection } from "../components/DocumentsSection";
 import { AiAssistant } from "../components/AiAssistant";
+import { ProjectContactsSection } from "../components/ProjectContactsSection";
 
 export function ProjectDetailPage() {
   const { id } = useParams();
@@ -400,6 +401,8 @@ export function ProjectDetailPage() {
 
       <h2 style={{ marginTop: "2rem" }}>Project workers</h2>
       <MembersSection projectId={projectId} canManage={canManageMembers} />
+
+      {canManageMembers && <ProjectContactsSection projectId={projectId} />}
 
       <h2 style={{ marginTop: "2rem" }}>Documents</h2>
       <DocumentsSection projectId={projectId} />
