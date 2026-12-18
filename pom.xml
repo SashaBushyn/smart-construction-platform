@@ -93,6 +93,12 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <!-- Дозволяє Mockito/ByteBuddy інструментувати класи на новіших JDK,
+                             ніж офіційно підтримує bundled ByteBuddy (локально буває Java 25/26;
+                             на Java 21 у Docker/CI - безпечний no-op). -->
+                        <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
