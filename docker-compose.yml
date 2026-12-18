@@ -20,8 +20,8 @@ services:
     container_name: scp-pgadmin
     restart: unless-stopped
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL in .env}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD in .env}
       PGADMIN_CONFIG_SERVER_MODE: "False"
     ports:
       - "${PGADMIN_PORT:-5050}:80"
@@ -63,7 +63,7 @@ services:
     environment:
       POSTGRES_DB: ${AUTH_DB_NAME:-auth_db}
       POSTGRES_USER: ${AUTH_DB_USER:-auth}
-      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
     ports:
       - "${AUTH_DB_PORT:-5432}:5432"
     volumes:
@@ -88,7 +88,8 @@ services:
       DB_PORT: 5432
       DB_NAME: ${AUTH_DB_NAME:-auth_db}
       DB_USER: ${AUTH_DB_USER:-auth}
-      DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?INTERNAL_API_KEY must be set in .env}
     ports:
       - "${AUTH_SERVICE_PORT:-8081}:8081"
@@ -107,7 +108,7 @@ services:
     environment:
       POSTGRES_DB: ${PROJECT_DB_NAME:-project_db}
       POSTGRES_USER: ${PROJECT_DB_USER:-project}
-      POSTGRES_PASSWORD: ${PROJECT_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${PROJECT_DB_PASSWORD:?Set PROJECT_DB_PASSWORD in .env}
     ports:
       - "${PROJECT_DB_PORT:-5434}:5432"
     volumes:
@@ -132,7 +133,8 @@ services:
       DB_PORT: 5432
       DB_NAME: ${PROJECT_DB_NAME:-project_db}
       DB_USER: ${PROJECT_DB_USER:-project}
-      DB_PASSWORD: ${PROJECT_DB_PASSWORD}
+      DB_PASSWORD: ${PROJECT_DB_PASSWORD:?Set PROJECT_DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?INTERNAL_API_KEY must be set in .env}
     ports:
       - "${PROJECT_SERVICE_PORT:-8082}:8082"
@@ -151,7 +153,7 @@ services:
     environment:
       POSTGRES_DB: ${TASK_DB_NAME:-task_db}
       POSTGRES_USER: ${TASK_DB_USER:-task}
-      POSTGRES_PASSWORD: ${TASK_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${TASK_DB_PASSWORD:?Set TASK_DB_PASSWORD in .env}
     ports:
       - "${TASK_DB_PORT:-5435}:5432"
     volumes:
@@ -176,7 +178,8 @@ services:
       DB_PORT: 5432
       DB_NAME: ${TASK_DB_NAME:-task_db}
       DB_USER: ${TASK_DB_USER:-task}
-      DB_PASSWORD: ${TASK_DB_PASSWORD}
+      DB_PASSWORD: ${TASK_DB_PASSWORD:?Set TASK_DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       KAFKA_BOOTSTRAP: kafka:29092
     ports:
       - "${TASK_SERVICE_PORT:-8083}:8083"
@@ -197,7 +200,7 @@ services:
     environment:
       POSTGRES_DB: ${DOCUMENT_DB_NAME:-document_db}
       POSTGRES_USER: ${DOCUMENT_DB_USER:-document}
-      POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD:?Set DOCUMENT_DB_PASSWORD in .env}
     ports:
       - "${DOCUMENT_DB_PORT:-5436}:5432"
     volumes:
@@ -216,8 +219,8 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
     ports:
       - "${MINIO_API_PORT:-9000}:9000"      # S3 API
       - "${MINIO_CONSOLE_PORT:-9001}:9001"  # веб-консоль
@@ -243,10 +246,11 @@ services:
       DB_PORT: 5432
       DB_NAME: ${DOCUMENT_DB_NAME:-document_db}
       DB_USER: ${DOCUMENT_DB_USER:-document}
-      DB_PASSWORD: ${DOCUMENT_DB_PASSWORD}
+      DB_PASSWORD: ${DOCUMENT_DB_PASSWORD:?Set DOCUMENT_DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       MINIO_BUCKET: ${MINIO_BUCKET:-documents}
     ports:
       - "${DOCUMENT_SERVICE_PORT:-8084}:8084"
@@ -299,7 +303,7 @@ services:
     environment:
       POSTGRES_DB: ${NOTIFICATION_DB_NAME:-notification_db}
       POSTGRES_USER: ${NOTIFICATION_DB_USER:-notification}
-      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD in .env}
     ports:
       - "${NOTIFICATION_DB_PORT:-5437}:5432"
     volumes:
@@ -324,7 +328,8 @@ services:
       DB_PORT: 5432
       DB_NAME: ${NOTIFICATION_DB_NAME:-notification_db}
       DB_USER: ${NOTIFICATION_DB_USER:-notification}
-      DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       KAFKA_BOOTSTRAP: kafka:29092
       MAIL_HOST: mailhog
       MAIL_PORT: 1025
@@ -363,6 +368,7 @@ services:
       # який ШІ використовувати: claude | openai
       AI_PROVIDER: ${AI_PROVIDER:-claude}
       # ключ активного провайдера обов'язковий (див. .env / HOW-TO-RUN-LOCAL)
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-4-8}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

@@ -31,7 +31,10 @@ frontend/npm-debug.log*
 
 # Docker / env
 .env
+.env.*
 !.env.example
+.claude/settings.local.json
+.aws/
 
 # MinIO / Postgres local data volumes (if bind-mounted)
 data/

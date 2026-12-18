@@ -87,6 +87,7 @@ Prerequisites: Java 21, Maven 3.9+, Node.js 20+, npm, and Docker with Compose v2
 
 ```bash
 cp .env.example .env
+# Fill the required settings in .env before starting Compose.
 docker compose up -d --build
 
 cd frontend
@@ -96,6 +97,18 @@ npm run dev
 ```
 
 Open the frontend at [http://localhost:5173](http://localhost:5173). The API is available through the gateway at [http://localhost:8080](http://localhost:8080).
+
+Set your own pgAdmin email and password, PostgreSQL passwords, and MinIO access key and secret in the root `.env`. Use `openssl rand -hex 32` for `INTERNAL_API_KEY` and `openssl rand -base64 32` for `JWT_SECRET`. Use the same JWT secret for all backend services. Rotating it invalidates existing sessions. Fresh databases have no preconfigured administrator. Use the registration screen to create a workspace owner.
+
+For an existing install, rotate the old credentials in the running services and databases as well. Updating `.env` alone does not change passwords stored in existing PostgreSQL or pgAdmin volumes.
+
+If your auth database already applied V2 before the removal of the seeded admin, back it up and run the following against that database. This updates only the known V2 checksum in Flyway's history. The next auth-service startup applies V3 and disables the seeded admin if it still has the old password.
+
+```sql
+UPDATE flyway_schema_history
+SET checksum = -187639779
+WHERE version = '2' AND checksum = -1007554677 AND success = TRUE;
+```
 
 Port `5173` is required by the current local CORS configuration. Full startup instructions, service URLs, curl examples, logs, and troubleshooting are in [HOW-TO-RUN-LOCAL.md](HOW-TO-RUN-LOCAL.md).
 

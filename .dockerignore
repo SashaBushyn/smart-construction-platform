@@ -5,4 +5,8 @@
 frontend/node_modules/
 frontend/dist/
 .env
+**/.env
+**/.env.*
+.aws/
+.claude/settings.local.json
 *.log

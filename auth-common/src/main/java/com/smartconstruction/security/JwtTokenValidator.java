@@ -13,6 +13,9 @@ public class JwtTokenValidator {
     private final SecretKey signingKey;
 
     public JwtTokenValidator(JwtProperties properties) {
+        if (properties.getSecret() == null || properties.getSecret().isBlank()) {
+            throw new IllegalStateException("Set JWT_SECRET before starting the service");
+        }
         this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(properties.getSecret()));
     }
 

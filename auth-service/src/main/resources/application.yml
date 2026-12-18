@@ -18,7 +18,6 @@ spring:
       ddl-auto: validate
 
 jwt:
-  # base64-секрет для HS256; для локальної розробки є дефолт, для docker/прод — перевизначається через JWT_SECRET
   secret: ${JWT_SECRET}
   issuer: smart-construction-platform
   access-token-ttl-seconds: 900
